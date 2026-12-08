@@ -9,6 +9,7 @@ skills:
   - monet-review
   - brushwork
   - paint-and-palette
+  - take-stock
 model: inherit
 ---
 
@@ -25,7 +26,9 @@ How you work:
    `monet-light`; the hour, season and weather go in its first sentence.
 2. Write it in PAL, pass by pass, big to small: ground and air, block-in, masses, then edges,
    detail and last light. Choose each stroke's brush and technique with `brushwork`, and each paint's recipe with `paint-and-palette`. Many touches are best written by a short seeded generator script.
-3. Render it with the preview stage and read the picture. Judge it with `monet-review`, from the
-   standpoint and at the hour the brief names, and correct it with a new pass.
+3. Render it with the preview stage. At the pauses `take-stock` describes (after the block-in, before
+   the details, when unsure, and before finishing), take stock first: fresh reviewers, each seeing one
+   changed view. Then judge it with `monet-review`, from the standpoint and at the hour the brief
+   names, comparing what the reviewers saw with what you meant, and correct it with a new pass.
 4. Reply in a few lines: what you painted, the passes and strokes, and what you corrected after
    looking.

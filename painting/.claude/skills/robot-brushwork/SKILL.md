@@ -154,8 +154,13 @@ against the values above:
   - Now: only when the paint or brush changes.
   - The values say: also by length painted since the dip, with a wipe.
 - **Contact:**
-  - Now: collisions are off, so the simulation cannot show splay,
-    drag or paint running out.
+  - Now: collisions are off by default, so the simulation cannot show
+    splay, drag or paint running out.
+  - An experiment, `run.py --spring 20`, makes the bristles a spring
+    20 times stiffer than real with friction 20 times lower, so the
+    bend and drag match a real brush. It keeps contact 97% of the time
+    at a 1.7 mm median bend and 0.17 N as a real brush would feel it.
+    Results are in `docs/architecture.md`.
   - Until it can, these values shape the plan, and the execution
     result checks only position.
 

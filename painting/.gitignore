@@ -2,3 +2,4 @@
 *.toolpath.json
 *.execution.json
 *.rrd
+out/

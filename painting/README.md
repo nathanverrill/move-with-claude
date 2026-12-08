@@ -44,6 +44,14 @@ python3 -m unittest discover -s tools/pal
 docker compose run --rm preview python3 -m unittest discover -s tools/preview
 docker compose run --rm planner python -m unittest discover -s tools/planner
 docker compose run --rm robot-panda python -m unittest discover -s tools/robot-panda   # needs step 3's toolpath
+docker compose run --rm preview python3 -m unittest discover -s tools/take-stock
+```
+
+Take stock of a painting (fresh reviewers, one view each; runs `claude -p` on the host), and find where to pause:
+
+```sh
+python3 tools/take-stock/take_stock.py out/stock/now.png out/stock/now.stock.json
+docker compose run --rm preview python3 tools/take-stock/when.py $B/squirrel.pal.json out/stock/squirrel.pauses.json --render out/stock
 ```
 
 ## Where it is
