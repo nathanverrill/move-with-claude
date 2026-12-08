@@ -32,6 +32,9 @@ from .client import ServerError, call, compose, ensure_running, health, url
 
 def cmd_start(a):
     started = ensure_running()
+    if a.three_d:
+        compose("--profile", "3d", "up", "-d", "--build", "sim")
+        print("3D view (MuJoCo) at http://localhost:8771/stream: choose 3D beside Play on the page.")
     h = health() or {}
     if a.open and not h.get("viewer"):
         webbrowser.open(url("/"))
@@ -48,7 +51,7 @@ def cmd_serve(a):
 
 
 def cmd_stop(a):
-    compose("down")
+    compose("--profile", "3d", "down")
     print("Stopped the canvas server.")
 
 
@@ -180,6 +183,7 @@ def main(argv=None):
 
     s = sub.add_parser("start", help="start the canvas server and open the page")
     s.add_argument("--no-open", dest="open", action="store_false", help="do not open the browser")
+    s.add_argument("--3d", dest="three_d", action="store_true", help="also start the 3D view (MuJoCo, in Docker)")
     s.set_defaults(fn=cmd_start)
 
     s = sub.add_parser("serve", help="run the canvas server in the foreground")

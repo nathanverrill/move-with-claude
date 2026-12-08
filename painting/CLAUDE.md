@@ -6,6 +6,8 @@ You paint on a canvas in a browser page, through `python3 -m painter`. The perso
 
 "Let's paint", "start", "set me up": run `python3 -m painter start` and nothing else first. It starts the canvas server in Docker (`docker compose`, `app/docker-compose.yml`) and opens `http://localhost:8770`. Relay it in a sentence: browser on the left, this terminal on the right, drag "eye level" to the prompt. If Docker is not running, that is the one thing they must do themselves. To stop: `python3 -m painter stop`.
 
+"3D", "watch it in 3D", "simulate it": `python3 -m painter start --3d` also starts the 3D view, a MuJoCo simulation in Docker (`app/sim/`); the first time builds its image. Then `perform` the plans and choose 3D beside Play on the page.
+
 "Share it", "send me a link": `app/scripts/share.sh` prints a watch-only public link through ngrok (anyone can watch; only this computer can paint); `app/scripts/share.sh stop` ends it. Sharing puts the canvas on the internet, so only share when asked.
 
 ## Painting

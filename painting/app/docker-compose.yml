@@ -11,3 +11,13 @@ services:
     ports:
       - "127.0.0.1:8770:8770"   # this computer only; ngrok (scripts/share.sh) shares it watch-only
     restart: unless-stopped
+
+  sim:   # the 3D view, in MuJoCo: python3 -m painter start --3d
+    build: sim
+    profiles: ["3d"]
+    volumes:
+      - ./sim:/sim
+    command: python /sim/sim.py
+    ports:
+      - "127.0.0.1:8771:8771"
+    restart: unless-stopped

@@ -68,7 +68,14 @@
     background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 999px;
   }
   #play:hover { border-color: var(--accent); }
-  #play[hidden], #speed[hidden] { display: none; }
+  #play[hidden], #speed[hidden], #view3d[hidden], #sim3d[hidden] { display: none; }
+  #view3d {
+    margin: 10px 0 0 6px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer;
+    background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 999px;
+  }
+  #view3d.on { background: var(--ink); color: #fff; }
+  #sim3d { position: absolute; background: #e2e0dc; box-shadow: 0 14px 30px rgba(40,30,20,.18); cursor: grab; touch-action: none; user-select: none; }
+  #sim3d:active { cursor: grabbing; }
   #speed {
     margin: 10px 0 0 6px; padding: 4px 6px; font: inherit; font-size: 12px; cursor: pointer;
     background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 999px;
@@ -91,8 +98,10 @@
   <button id="play" hidden>&#9654; Play the arm</button><select id="speed" hidden title="Playback speed">
     <option value="1">1&times;</option><option value="5">5&times;</option><option value="10">10&times;</option>
     <option value="20">20&times;</option><option value="50">50&times;</option><option value="100">100&times;</option>
-  </select>
+  </select><button id="view3d" hidden title="Watch it in 3D: MuJoCo, the physics simulator used for embodied AI">3D</button>
 </div>
+<img id="sim3d" hidden draggable="false" title="Drag to turn, scroll to zoom, double-click to reset"
+     alt="The 3D view: a simulated arm painting at an easel">
 <div id="conn">connecting…</div>
 <script>
 "use strict";
@@ -120,6 +129,9 @@ function layout() {
   const left = (vw - (PALETTE_MM * s + w + gap + labelW)) / 2 + PALETTE_MM * s;
   Object.assign(cv.style, { width: w + "px", height: h + "px", left: left + "px", top: (eyeY - h / 2) + "px" });
   $("#eye").style.top = eyeY + "px";
+  const w3 = Math.min(w + PALETTE_MM * s, (vh - 2 * pad) / 0.75);      // the 3D view, 4:3, at eye level
+  Object.assign($("#sim3d").style, { width: w3 + "px", height: w3 * 0.75 + "px",
+    left: (left - PALETTE_MM * s + (w + PALETTE_MM * s - w3) / 2) + "px", top: clamp(eyeY - w3 * 0.375, pad, vh - pad - w3 * 0.75) + "px" });
   arm.width = vw; arm.height = vh;
   if (typeof show !== "undefined" && !show) drawIdle();
   $("#handle").style.top = eyeY + "px";
@@ -318,12 +330,100 @@ function stopPerform() {           // back to the painting
 
 function drawIdle() {              // no arm: just the palette, if a motion path is loaded
   actx.clearRect(0, 0, arm.width, arm.height);
+  if (three) return;
   const palette = (lastState && lastState.palette) || [];
   if (palette.length) drawPalette(palette, null);
 }
 
-$("#play").addEventListener("click", () => (show ? stopPerform() : startPerform()));
-$("#speed").addEventListener("change", () => { if (show) show.speed = +$("#speed").value; });
+$("#play").addEventListener("click", () => (three ? play3d() : show ? stopPerform() : startPerform()));
+$("#speed").addEventListener("change", () => {
+  if (show) show.speed = +$("#speed").value;
+  if (simPoll) fetch(`${SIM}/speed?speed=${$("#speed").value}`, { method: "POST" }).catch(() => {});
+});
+
+/* ---------- the 3D view: MuJoCo in Docker (app/sim), streamed as video ---------- */
+const SIM = `http://${location.hostname}:8771`;
+let three = false, simPoll = null;
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+$("#view3d").addEventListener("click", () => {
+  three = !three;
+  if (show) stopPerform();
+  if (!three && simPoll) play3d();          // leaving 3D stops it
+  $("#view3d").classList.toggle("on", three);
+  $("#sim3d").hidden = !three;
+  $("#sim3d").src = three ? SIM + "/stream" : "";
+  drawIdle();
+});
+
+async function play3d() {
+  if (simPoll) {                            // Stop
+    fetch(SIM + "/stop", { method: "POST" }).catch(() => {});
+    return endSim("Stopped.");
+  }
+  try {
+    const r = await fetch(`${SIM}/play?speed=${$("#speed").value}`, { method: "POST" });
+    if (!r.ok) throw new Error((await r.json()).error);
+  } catch (e) {
+    $("#label .now").textContent = "The 3D view is not running: python3 -m painter start --3d";
+    return;
+  }
+  $("#play").innerHTML = "&#9632; Stop";
+  simPoll = setInterval(async () => {
+    try {
+      const st = await (await fetch(SIM + "/status")).json();
+      $("#label .now").textContent = st.playing ? `3D arm painting: ${mmss(st.t)} of ${mmss(st.total)}` : "The 3D arm finished.";
+      $("#label .now").className = "now" + (st.playing ? " doing" : "");
+      if (!st.playing) endSim();
+    } catch (e) { endSim("The 3D view stopped."); }
+  }, 500);
+}
+
+// Turning the view: drag to orbit, scroll to zoom, double-click to reset. The sim renders each change.
+let view = null, sending = false, pending = false;
+async function sendView() {
+  if (sending) { pending = true; return; }   // one request at a time; the latest view wins
+  sending = true;
+  await fetch(`${SIM}/camera?azimuth=${view.azimuth}&elevation=${view.elevation}&distance=${view.distance}`,
+              { method: "POST" }).catch(() => {});
+  sending = false;
+  if (pending) { pending = false; sendView(); }
+}
+(function turnView() {
+  const im = $("#sim3d");
+  let drag = null;
+  im.addEventListener("pointerdown", async (e) => {
+    if (!view) view = await (await fetch(SIM + "/camera")).json().catch(() => null);
+    drag = { x: e.clientX, y: e.clientY };
+    im.setPointerCapture(e.pointerId);
+  });
+  im.addEventListener("pointermove", (e) => {
+    if (!drag || !view) return;
+    view.azimuth -= (e.clientX - drag.x) * 0.4;
+    view.elevation -= (e.clientY - drag.y) * 0.3;
+    view.elevation = clamp(view.elevation, -85, 5);
+    drag = { x: e.clientX, y: e.clientY };
+    sendView();
+  });
+  im.addEventListener("pointerup", () => { drag = null; });
+  im.addEventListener("wheel", async (e) => {
+    e.preventDefault();
+    if (!view) view = await (await fetch(SIM + "/camera")).json().catch(() => null);
+    view.distance = clamp(view.distance * Math.exp(e.deltaY * 0.001), 0.6, 5);
+    sendView();
+  }, { passive: false });
+  im.addEventListener("dblclick", () => {
+    view = { azimuth: 58.5, elevation: -14, distance: 1.9 };
+    sendView();
+  });
+})();
+
+function endSim(text) {
+  clearInterval(simPoll);
+  simPoll = null;
+  $("#play").innerHTML = "&#9654; Play the arm";
+  if (text) $("#label .now").textContent = text;
+}
 
 const at = (a, b, t) => { const f = (t - a.t) / ((b.t - a.t) || 1); return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f }; };
 
@@ -344,7 +444,6 @@ function playArm(now) {
   const done = show.i >= m.length;
   const pos = done ? m[m.length - 1] : at(m[show.i - 1], m[show.i], t1);
   drawArm(pos);
-  const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const now_ = $("#label .now");
   now_.textContent = done ? `The arm painted ${show.name}.` : `Arm painting ${show.name}: ${mmss(t1)} of ${mmss(m[m.length - 1].t)}`;
   now_.className = "now" + (done ? "" : " doing");
@@ -460,7 +559,7 @@ function apply(st) {
   pageVersion = st.page;
   lastCanvas = c;
   lastState = st;
-  $("#play").hidden = $("#speed").hidden = !(st.perform_id > 0);
+  $("#play").hidden = $("#speed").hidden = $("#view3d").hidden = !(st.perform_id > 0);
   if (st.perform_id !== speedFor) {      // a new path: start at the speed it was sent with
     speedFor = st.perform_id;
     const want = String(st.perform_speed || 20);
