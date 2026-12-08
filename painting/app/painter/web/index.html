@@ -401,10 +401,53 @@ function drawArm(p) {
   actx.lineWidth = 9 * k; actx.beginPath(); actx.moveTo(...E); actx.lineTo(...W); actx.stroke();
   actx.fillStyle = "rgba(194, 96, 63, .8)";
   for (const [x, y, rad] of [[...S, 11], [...E, 8]]) { actx.beginPath(); actx.arc(x, y, rad * k, 0, 7); actx.fill(); }
-  const size = (show.brush ? show.brush.size : 6) / 2 * k;               // the brush tip: filled when it touches
-  actx.beginPath(); actx.arc(...W, Math.max(3, size * (1 + p.z / 15)), 0, 7);
-  if (p.z === 0 && show.brush) { actx.fillStyle = show.brush.color; actx.fill(); }
-  else { actx.lineWidth = 2; actx.strokeStyle = "rgba(70, 72, 80, .9)"; actx.stroke(); }
+  drawBrush(p, W, E, k);
+}
+
+function drawBrush(p, W, E, k) {
+  // A brush in the hand: handle, ferrule and a tuft whose tip is the point that paints (W).
+  // In the air the tuft is a straight point; on the canvas it splays to the stroke's width,
+  // and the ferrule leads in the direction of travel so the bristles drag behind it.
+  const b = show.brush, size = Math.max(2, b ? b.size : 6), touching = p.z === 0;
+  if (show.prev) {                                   // which way the brush is moving
+    const dx = p.x - show.prev.x, dy = p.y - show.prev.y, d = Math.hypot(dx, dy);
+    if (d > 0.05) show.dir = [dx / d, dy / d];
+  }
+  show.prev = { x: p.x, y: p.y };
+  const dir = touching && show.dir ? show.dir : [0, 0];
+  const ux = E[0] - W[0], uy = E[1] - W[1], ul = Math.hypot(ux, uy) || 1;
+  const u = [ux / ul, uy / ul];                      // from the tip back toward the elbow
+  const len = Math.max(10, size * 1.5) * (touching ? 0.85 : 1) * k;   // pressed bristles are shorter
+  const lean = touching ? size * 0.6 * k : 0;
+  const base = [W[0] + u[0] * len + dir[0] * lean, W[1] + u[1] * len + dir[1] * lean];
+  const bx = base[0] - W[0], by = base[1] - W[1], bl = Math.hypot(bx, by) || 1;
+  const n = [-by / bl, bx / bl];                     // across the tuft
+  const half = size * 0.45 * k, tip = (touching ? size * 0.5 : size * 0.08) * k;
+  // handle and ferrule, carrying on from the tuft's base along the forearm
+  const hEnd = [base[0] + u[0] * 70 * k, base[1] + u[1] * 70 * k];
+  const fEnd = [base[0] + u[0] * 9 * k, base[1] + u[1] * 9 * k];
+  actx.lineCap = "round";
+  actx.strokeStyle = "#8a5a32"; actx.lineWidth = Math.max(3, 5 * k);
+  actx.beginPath(); actx.moveTo(...fEnd); actx.lineTo(...hEnd); actx.stroke();
+  actx.strokeStyle = "#b9bcc2"; actx.lineCap = "butt"; actx.lineWidth = Math.max(3, size * 0.95 * k);
+  actx.beginPath(); actx.moveTo(...base); actx.lineTo(...fEnd); actx.stroke();
+  // the tuft: from the ferrule's width to the tip's width, bowed where it bends
+  const bow = (side) => [(base[0] + W[0]) / 2 + n[0] * side * (half + (touching ? size * 0.12 * k : 0)) - dir[0] * lean * 0.3,
+                         (base[1] + W[1]) / 2 + n[1] * side * (half + (touching ? size * 0.12 * k : 0)) - dir[1] * lean * 0.3];
+  const pt = (q, side, w) => [q[0] + n[0] * side * w, q[1] + n[1] * side * w];
+  actx.beginPath();
+  actx.moveTo(...pt(base, 1, half));
+  actx.quadraticCurveTo(...bow(1), ...pt(W, 1, tip));
+  actx.lineTo(...pt(W, -1, tip));
+  actx.quadraticCurveTo(...bow(-1), ...pt(base, -1, half));
+  actx.closePath();
+  actx.fillStyle = b ? b.color : "#d8c8a8";
+  actx.fill();
+  actx.lineWidth = 1; actx.strokeStyle = "rgba(60, 45, 30, .6)"; actx.stroke();
+  for (const f of [-0.5, 0, 0.5]) {                  // a few bristles
+    actx.beginPath(); actx.moveTo(...pt(base, f, half));
+    actx.quadraticCurveTo(...pt(bow(0), f, half * 0.9), ...pt(W, f, tip)); actx.stroke();
+  }
 }
 
 /* ---------- state from the server ---------- */
