@@ -68,7 +68,11 @@
     background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 999px;
   }
   #play:hover { border-color: var(--accent); }
-  #play[hidden] { display: none; }
+  #play[hidden], #speed[hidden] { display: none; }
+  #speed {
+    margin: 10px 0 0 6px; padding: 4px 6px; font: inherit; font-size: 12px; cursor: pointer;
+    background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 999px;
+  }
   #conn { position: absolute; left: 12px; bottom: 10px; color: var(--muted); font-size: 11px; }
   #conn.off { color: var(--accent); }
 </style>
@@ -84,7 +88,10 @@
   <div class="medium">Paint on canvas</div>
   <div class="count"></div>
   <div class="now"></div>
-  <button id="play" hidden>&#9654; Play the arm</button>
+  <button id="play" hidden>&#9654; Play the arm</button><select id="speed" hidden title="Playback speed">
+    <option value="1">1&times;</option><option value="5">5&times;</option><option value="10">10&times;</option>
+    <option value="20">20&times;</option><option value="50">50&times;</option><option value="100">100&times;</option>
+  </select>
 </div>
 <div id="conn">connecting…</div>
 <script>
@@ -285,7 +292,7 @@ setInterval(() => {
 // It follows the path from the server and paints where the brush touches (z = 0).
 const arm = document.getElementById("arm"), actx = arm.getContext("2d");
 const UPPER = 450, FORE = 450;   // mm: reaches the whole canvas and the palette
-let show = null, performId = null, dirty = false, lastCanvas = null, lastState = null, pageVersion = null;
+let show = null, performId = null, dirty = false, lastCanvas = null, lastState = null, pageVersion = null, speedFor = null;
 
 async function startPerform() {
   const p = await (await fetch("/perform")).json();
@@ -296,7 +303,7 @@ async function startPerform() {
   queue.length = 0; current = null; remaining = 0;
   drawGround(lastCanvas);          // a blank canvas: the arm paints the plans from the start
   dirty = true;
-  show = { ...p, i: 1, t: 0, last: performance.now(), brush: null };
+  show = { ...p, i: 1, t: 0, last: performance.now(), brush: null, speed: +$("#speed").value };
   $("#play").innerHTML = "&#9632; Stop";
 }
 
@@ -316,6 +323,7 @@ function drawIdle() {              // no arm: just the palette, if a motion path
 }
 
 $("#play").addEventListener("click", () => (show ? stopPerform() : startPerform()));
+$("#speed").addEventListener("change", () => { if (show) show.speed = +$("#speed").value; });
 
 const at = (a, b, t) => { const f = (t - a.t) / ((b.t - a.t) || 1); return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f }; };
 
@@ -409,7 +417,13 @@ function apply(st) {
   pageVersion = st.page;
   lastCanvas = c;
   lastState = st;
-  $("#play").hidden = !(st.perform_id > 0);
+  $("#play").hidden = $("#speed").hidden = !(st.perform_id > 0);
+  if (st.perform_id !== speedFor) {      // a new path: start at the speed it was sent with
+    speedFor = st.perform_id;
+    const want = String(st.perform_speed || 20);
+    if (![...$("#speed").options].some((o) => o.value === want)) $("#speed").add(new Option(want + "\u00d7", want));
+    $("#speed").value = want;
+  }
   const same = rendered.canvasId === c.id && rendered.passes.length <= st.passes.length &&
                rendered.passes.every((n, i) => st.passes[i].n === n);
   const grew = st.passes.length !== rendered.passes.length;

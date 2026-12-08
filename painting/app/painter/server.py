@@ -136,6 +136,7 @@ def make_handler(canvas):
                 elif url.path == "/api/perform":
                     canvas.perform = args
                     st.data["palette"] = args.get("palette", [])  # small: kept, so the page always shows it
+                    st.data["perform_speed"] = args.get("speed", 20)
                     st.data["perform_id"] = st.data.get("perform_id", 0) + 1
                     st.save()
                     reply = {"perform_id": st.data["perform_id"], "viewer": time.time() - canvas.last_viewer < VIEWER_SECONDS}
