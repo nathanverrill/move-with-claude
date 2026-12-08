@@ -2,7 +2,8 @@
 
     python3 tools/take-stock/compare_pauses.py <in.pal.json> <out_dir> [--runs 2] [--model opus]
 
-Run from painting/ on the host. Three schedules, each with as many pauses as when.py chose (the end
+Run from painting/ on the host. Three schedules, each with as many pauses as when.py chose (one
+per completed intention) (the end
 of the painting excluded, as every schedule has it): when.py's, evenly spaced, and random (seeded).
 At each pause it takes stock of the painting so far, RUNS times (reviewers vary from run to run).
 
@@ -37,7 +38,7 @@ def schedules(pal_path, total, out):
     """when.py's pauses, and fixed and random schedules with as many."""
     subprocess.run(["docker", "compose", "run", "--rm", "preview", "python3", "tools/take-stock/when.py", pal_path,
                     str(out / "pauses.json")], check=True, capture_output=True)
-    chosen = [p["after"] for p in json.loads((out / "pauses.json").read_text())["points"] if p["pause"] and p["after"] < total]
+    chosen = [p["after"] for p in json.loads((out / "pauses.json").read_text())["pauses"] if p["after"] < total]
     k = len(chosen)
     return {"when": chosen, "fixed": [round(total * (i + 1) / (k + 1)) for i in range(k)],
             "random": sorted(random.Random(7).sample(range(100, total - 100), k))}

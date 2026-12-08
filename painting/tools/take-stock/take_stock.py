@@ -1,6 +1,7 @@
-"""Take stock: the current painting in, what fresh eyes saw out. For each way of looking, it
-transforms the current painting, shows that one view to a reviewer who sees nothing else, and maps
-what the reviewer saw back onto the painting. All the views run at once; the painting is never changed.
+"""Take stock: the current painting in, what fresh eyes saw out. For each way of looking listed in
+the take-stock skill (WAYS), it transforms the whole painting, shows that one view to a reviewer who
+sees nothing else, and maps what the reviewer saw back onto the painting. All the ways run at once;
+the painting is never changed.
 
     python3 tools/take-stock/take_stock.py <painting.png> <out.stock.json> [--model opus]
 
@@ -23,15 +24,16 @@ import argparse
 import base64
 import json
 import math
+import re
 import struct
 import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
-TILT = 15.0                                   # degrees, counterclockwise
-VIEWS = {"fresh": "", "tilt": f"It is shown turned {TILT:g} degrees. ", "blur": "It is shown blurred. ",
-         "flip": "It is shown mirrored left to right. ", "far": "It is shown small, as if from across a room. "}
+WAYS = Path(__file__).resolve().parents[2] / ".claude/skills/take-stock/SKILL.md"
+TILT = 15.0                                   # degrees, counterclockwise, as the skill tells the reviewer
 NEAR = 0.12                                   # notes this close (as a share of the painting) are one place
 SYSTEM = "You are looking at a painting."
 ASK = ("{shown}Look at this painting. Note what seems off and what works. For each note, say where it is "
@@ -40,6 +42,13 @@ NOTES = {"type": "object", "required": ["notes"], "properties": {"notes": {"type
     "type": "object", "required": ["kind", "x", "y", "what"],
     "properties": {"kind": {"enum": ["issue", "strength"]}, "x": {"type": "number"}, "y": {"type": "number"},
                    "what": {"type": "string"}}}}}}
+
+
+def ways():
+    """The ways of looking, from the skill's list: {view: what its reviewer is told about how it is shown}."""
+    text = WAYS.read_text().split("## Ways of looking", 1)[1].split("\n## ", 1)[0]
+    found = [re.match(r"- (\w+):(.*)", line) for line in text.splitlines()]
+    return {m[1]: (m[2].strip() + " ").lstrip() for m in found if m}
 
 
 def size(png):
@@ -91,10 +100,10 @@ def to_painting(name, x, y, painting_size, view_size):
     return x, y
 
 
-def view_and_look(painting, name, model):
+def view_and_look(painting, name, shown, model):
     """Change how the painting is seen, look, and say where each note is on the painting."""
     view = transform(painting, name)
-    notes, usd = look(view, VIEWS[name], model)
+    notes, usd = look(view, shown, model)
     for n in notes:
         n["x"], n["y"] = (round(v, 3) for v in to_painting(name, n["x"], n["y"], size(painting), size(view)))
         n["view"] = name
@@ -120,11 +129,13 @@ def group(notes):
 
 
 def take_stock(painting, model="opus"):
-    """Take stock of the current painting (PNG bytes): every view's notes, and the notes grouped by place."""
-    with ThreadPoolExecutor(len(VIEWS)) as pool:  # all views at once, none sees another's answer
-        answers = list(pool.map(lambda name: view_and_look(painting, name, model), VIEWS))
+    """Take stock of the whole painting (PNG bytes): every way of looking at once. Returns every
+    view's notes, and the notes grouped by place."""
+    w = ways()
+    with ThreadPoolExecutor(len(w)) as pool:      # all at once, none sees another's answer
+        answers = list(pool.map(lambda name: view_and_look(painting, name, w[name], model), w))
     notes = [n for seen, _ in answers for n in seen]
-    return {"model": model, "views": list(VIEWS), "notes": notes, "groups": group(notes),
+    return {"model": model, "views": list(w), "notes": notes, "groups": group(notes),
             "cost_usd": round(sum(usd for _, usd in answers), 4)}
 
 

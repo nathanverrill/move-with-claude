@@ -18,7 +18,7 @@ generators ──► PAL ──┬──► preview ──► PNG               
 | **Preview** | PAL | PNG | Cairo (pycairo), from Debian | `tools/preview/` |
 | **Planner** | PAL, studio | toolpath | Python's standard library | `tools/planner/` |
 | **Robot adapter: Franka Panda** | toolpath (with its studio), PAL (for colours) | execution result, Rerun recording | MuJoCo 4.1.0, the Panda from MuJoCo Menagerie (commit `526cc49`), mink 1.4.0, rerun-sdk 0.45.0 | `tools/robot-panda/` |
-| **Take stock** | a PNG of the painting (and a PAL, to choose when) | what fresh reviewers saw in each view; where to pause | Pillow; Claude Code (`claude -p`), one fresh call per view | `tools/take-stock/` |
+| **Take stock** | a PNG of the painting (and a PAL, to find its completed intentions) | what fresh reviewers saw in each view; where to pause | Pillow; Claude Code (`claude -p`), one fresh call per view | `tools/take-stock/` |
 | **Viewer** | Rerun recording | (a view in the browser) | Rerun's web viewer | the `viewer` service |
 | **Schema check** | any contract | ok, or the errors | check-jsonschema 0.40.0 | `tools/schema-check/` |
 
@@ -64,66 +64,68 @@ This lets Claude tell an **artistic** problem (the plan is wrong) from an **exec
 
 ### Versions and validation
 
-Each contract has its version in its files (`"pal": "1.1"`). A new optional field is a minor version (PAL 1.1 added a dab's `angle`). Anything else is a new major version with a new schema file, and readers refuse majors they do not know. All four are checked with `check-jsonschema`. Checks a schema cannot express, such as whether a stroke's paint exists, belong to the stage that reads the file.
+Each contract has its version in its files (`"pal": "1.1"`). A new optional field is a minor version (PAL 1.1 added a dab's `angle`; PAL 1.2 a pass's `check`). Anything else is a new major version with a new schema file, and readers refuse majors they do not know. All four are checked with `check-jsonschema`. Checks a schema cannot express, such as whether a stroke's paint exists, belong to the stage that reads the file.
 
 ## Taking stock: changing how the painting is seen
 
 A painter steps back, squints, tilts their head or checks a mirror: the painting stays the same and
 the way of seeing changes, which breaks the habit of seeing what was meant. `tools/take-stock/` does
 the same:
-- `take_stock.py` takes the current painting (a PNG) in. For each of five ways of looking (fresh,
-  tilted, blurred, mirrored, small), in parallel, it transforms the current painting (`views.py`,
-  in memory) and asks a separate Claude call about that one view. Each call gets one image and a
-  two-line prompt: no brief, no history, no tools and no project files.
+- `take_stock.py` takes the current painting (a PNG) in. For every way of looking listed in the
+  `take-stock` skill (now: fresh, tilted, blurred, mirrored and small), all at once, it transforms the
+  whole painting (`views.py`, in memory) and asks a separate Claude call about that one view. Each
+  call gets one image and a two-line prompt: no brief, no history, no tools and no project files.
 - Each reviewer's notes are mapped back onto the painting and grouped by place. A note seen only in
   a changed view is a discovery.
-- `when.py` decides when to pause. It scores the value of looking again (a pass finished, a move
-  from broad to fine, strokes changing less and less, the robot going wrong, how much is new) against
-  a cost. Its weights are guesses.
+- `when.py` says when to look: **when an intention is complete.**
+  - In PAL a pass is one intention ("trunk and limbs", "foliage in sun").
+  - Since PAL 1.2, the painter can say in words what completing each one means (`check`).
+  - A pass the robot got wrong is a pause too.
+  - Pauses follow what is being made, not stroke counts: a ten-stroke pass that sets the tree's
+    silhouette gets a look, and a thousand strokes of leaves get one.
 
 On the finished squirrel, five reviewers took 17 s and cost $0.12. They agreed on the flat, pasted-on
 squirrel and the mechanical dashes on the trunk. The blurred view alone found that the flat
 shoreline and the upright trunk cut the picture into stiff, equal blocks.
 
-**Do `when.py`'s pauses beat fixed or random ones?** `compare_pauses.py` tests this on the squirrel.
-- **The setup:** three schedules of 6 pauses each (`when.py`'s, evenly spaced, and random). Stock is
-  taken twice at each pause, because reviewers vary from run to run.
-- **What it measures:** the squirrel is a fixed script, so nothing is corrected at a pause. Instead
-  it measures what a pause is for, which is catching problems early.
-- **The judge:** a separate reviewer sees only the finished painting and never knows the schedule.
-  For each issue found at a pause, it says whether the issue is still there at the end.
+After "trunk and limbs" (10 strokes, at stroke 1,506 of 4,560), taking stock found
+the problems that are still there at the end: the trunk's zipper of dashes, branches of
+even width with blunt ends, the trunk's flat, sawn-off top, and the hard bands behind.
+
+**How `when.py` got here.** Two earlier versions chose pauses by numbers. `compare_pauses.py` tested
+them on the squirrel against pauses at fixed intervals and at random.
+- **The setup:** each schedule has the same number of pauses, and stock is taken twice at each.
+- **What it measures:** the squirrel is a fixed script, so nothing is corrected. It measures what a
+  pause is for: catching problems early.
+- **The judge:** a separate reviewer sees only the finished painting, never the schedule. For each
+  issue found at a pause, it says whether the issue is still there at the end.
 - **What is counted:**
   - *Persistent:* the issue is still there at the end, so it was worth catching.
   - *Passing:* later painting resolved it, so the look was wasted.
   - *Head start:* for each persistent place, counted at its first sighting, the share of the
-    painting still to come; summed for the schedule.
+    painting still to come; summed for each run.
 
-Results, summed over both runs ($5.80 in all):
+| Version | Schedule | Issues | Persistent | Places, per run | Passing | Head start, per run |
+|---|---|---|---|---|---|---|
+| 1: a weighted score, 6 pauses ($5.80) | `when.py` | 136 | 102 (75%) | 20, 21 | 34 | 11.8, 13.5 |
+| | fixed | 150 | 105 (70%) | 21, 21 | 45 | 11.3, 12.7 |
+| | random | 122 | 63 (52%) | 18, 17 | 59 | 9.7, 9.5 |
+| 2: no look inside the first pass or right after another, 4 pauses ($3.76) | `when.py` | 96 | 79 (82%) | 19, 21 | 17 | 9.0, 10.7 |
+| | fixed | 89 | 63 (71%) | 16, 20 | 26 | 7.4, 11.2 |
+| | random | 87 | 61 (70%) | 16, 16 | 26 | 8.8, 7.7 |
 
-| Schedule | Issues found | Persistent | Places | Passing | Head start |
-|---|---|---|---|---|---|
-| `when.py` | 136 | 102 (75%) | 20, 21 | 34 | 11.8, 13.5 |
-| Fixed intervals | 150 | 105 (70%) | 21, 21 | 45 | 11.3, 12.7 |
-| Random | 122 | 63 (52%) | 18, 17 | 59 | 9.7, 9.5 |
-
-- **`when.py` and fixed intervals tie.** They catch the same number of real problems as early as each
-  other; the gaps are within run-to-run noise. `when.py` wastes fewer looks. Random is clearly worse.
-- **This is not yet a strong test.** The squirrel's passes are fairly even in size, so fixed
-  intervals land near the ends of passes anyway, and there is only one random seed.
-- **When the look happens matters more than the schedule's logic.** Looks in the first 900 strokes
-  (still inside the block-in) found mostly passing issues: 0 to 56% of each look's issues were still
-  there at the end. Looks after the first pass ended (about 1,500 strokes) found mostly persistent
-  ones: 42 to 100%, usually 60 to 85%. Random lost because it put three of its six looks in the first
-  900 strokes.
-- **Two of `when.py`'s pauses were poor:**
-  - Its pause at stroke 300, during the block-in, was low value.
-  - Its pause at stroke 1506, ten strokes after the pause at 1496, saw the same places again.
+- **Looks inside the block-in are mostly wasted.** In the first 900 strokes, 0 to 56% of each look's
+  issues were still there at the end. After the first pass ended, 42 to 100% were, usually 60 to 85%.
+- **Version 2 wastes fewer looks** (82% persistent) and finds the most places. Its head start
+  overlaps with fixed intervals' within run-to-run noise.
+- **What both versions point to:** the useful pauses were the ends of passes, the completed
+  intentions. Version 3, the present one, pauses only there. It has not been measured against the
+  others yet.
 
 The next steps:
-- **Change `when.py`:** no pause before the first pass is done, and no pause soon after another.
-- **Test on paintings that are less even:** a Claude-painted Monet, where the passes differ in size.
-- **Correct the problems** found at each pause and judge the result, rather than only counting
-  issues.
+- **Test on a Claude-painted Monet,** written as intentions with their own checks, where passes differ
+  in size more than the squirrel's.
+- **Correct the problems** found at each pause and judge the result, rather than only counting issues.
 - **Which views earn their place?** Count which views find problems the others miss.
 
 The skill `take-stock` tells painters how to use it.

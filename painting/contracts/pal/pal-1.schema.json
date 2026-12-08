@@ -84,7 +84,8 @@
       "additionalProperties": false,
       "properties": {
         "id": { "type": "string" },
-        "name": { "type": "string" },
+        "name": { "description": "The pass's intention: what it sets out to do.", "type": "string" },
+        "check": { "description": "PAL 1.2: what completing this intention means, in words.", "type": "string" },
         "strokes": { "type": "array", "items": { "$ref": "#/$defs/stroke" } }
       }
     },

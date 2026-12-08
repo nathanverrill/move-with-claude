@@ -3,7 +3,8 @@ one view of it (PNG) on stdout; take_stock.py calls it for each view, on the cur
 
     docker compose run --rm -T preview python3 tools/take-stock/views.py <view> [degrees] < painting.png > view.png
 
-Each view is a painter's habit:
+Which ways of looking taking stock uses is listed in the take-stock skill; each is made here:
+
 - fresh:  the painting as it is, for a reviewer who has seen nothing before (looking away, then back)
 - tilt:   turned some degrees (counterclockwise), like tilting the head (geometry, proportion, crooked lines)
 - blur:   blurred, like squinting (values, masses, what reads first)

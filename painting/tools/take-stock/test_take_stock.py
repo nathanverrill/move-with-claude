@@ -7,6 +7,7 @@ from PIL import Image
 
 import take_stock
 import views
+import when
 
 
 class ViewsMapBack(unittest.TestCase):
@@ -14,7 +15,7 @@ class ViewsMapBack(unittest.TestCase):
         img = Image.new("RGB", (600, 450), "white")
         img.paste((255, 0, 0), (174, 84, 186, 96))           # a red mark centred at (0.30, 0.20)
         found = []
-        for name in take_stock.VIEWS:
+        for name in views.VIEWS:
             v = views.VIEWS[name](img, take_stock.TILT)
             px = [(x, y) for x in range(v.width) for y in range(v.height)
                   if (lambda c: c[0] > 200 and c[1] < 120 and c[2] < 120)(v.getpixel((x, y)))]
@@ -27,6 +28,19 @@ class ViewsMapBack(unittest.TestCase):
             self.assertAlmostEqual(y, 0.20, delta=0.01, msg=name)
             found.append(name)
         self.assertTrue({"fresh", "tilt", "flip"} <= set(found), found)
+
+    def test_when_pauses_at_each_completed_intention(self):
+        doc = {"passes": [{"id": "p1", "name": "sky", "strokes": [{"id": "p1.1"}] * 900},
+                          {"id": "p2", "name": "trunk", "check": "its shape", "strokes": [{"id": "p2.1"}] * 10}]}
+        execution = {"strokes": [], "failures": [{"stroke": "p2.1", "kind": "tracking"}]}
+        found = when.pauses(doc, execution)
+        self.assertEqual([(p["after"], p["intent"], p["check"]) for p in found], [(900, "sky", ""), (910, "trunk", "its shape")])
+        self.assertIn("went_wrong", found[1])
+
+    def test_ways_of_looking_come_from_the_skill(self):
+        self.assertEqual(list(take_stock.ways()), ["fresh", "tilt", "blur", "flip", "far"])
+        self.assertEqual(take_stock.ways()["fresh"], "")
+        self.assertTrue(set(take_stock.ways()) <= set(views.VIEWS))
 
     def test_notes_group_by_place(self):
         notes = [{"view": "fresh", "kind": "issue", "what": "a", "x": 0.3, "y": 0.3},
