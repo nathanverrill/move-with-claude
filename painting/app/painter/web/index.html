@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Move with Claude · Painting</title>
+<style>
+  :root {
+    --wall: #e7e3db;
+    --ink: #2b2925;
+    --muted: #77716a;
+    --line: rgba(43, 41, 37, .22);
+    --accent: #c2603f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    background:
+      radial-gradient(ellipse 90% 60% at 50% -10%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%),
+      linear-gradient(var(--wall), #ddd8cf);
+    color: var(--ink);
+    font: 13px/1.45 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    user-select: none;
+  }
+  #cv {
+    position: absolute;
+    background: #efe9dc;
+    box-shadow: 0 1px 2px rgba(0,0,0,.25), 0 14px 30px rgba(40,30,20,.18), 0 40px 70px rgba(40,30,20,.10);
+  }
+  #eye {
+    position: absolute; left: 0; right: 0; height: 0;
+    border-top: 1px dashed var(--line);
+    pointer-events: none;
+    transition: border-color .2s;
+  }
+  #eye.dragging { border-top-color: var(--accent); }
+  #handle {
+    position: absolute; right: 0;
+    transform: translateY(-50%);
+    padding: 5px 10px 5px 12px;
+    background: rgba(255,255,255,.6);
+    border: 1px solid var(--line); border-right: none;
+    border-radius: 999px 0 0 999px;
+    color: var(--muted); font-size: 11px; letter-spacing: .04em;
+    cursor: ns-resize;
+  }
+  #handle:hover, #handle.dragging { color: var(--ink); border-color: var(--accent); }
+  #label {
+    position: absolute; width: 210px;
+    padding: 12px 14px;
+    background: #fbfaf7;
+    box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 4px 10px rgba(40,30,20,.06);
+  }
+  #label .artist { font-weight: 600; }
+  #label .title { font: italic 15px/1.3 Georgia, "Times New Roman", serif; margin: 2px 0 6px; overflow-wrap: anywhere; }
+  #label .medium, #label .count { color: var(--muted); font-size: 11.5px; }
+  #label .now { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e6e1d8; font-size: 12px; min-height: 18px; }
+  #label .now:empty { display: none; }
+  #label .now.doing::before {
+    content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; vertical-align: 1px;
+    border-radius: 50%; background: var(--accent); animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse { 50% { opacity: .25; } }
+  body.remote #handle { display: none; }   /* a remote viewer sees the canvas centred, no eye-level tab */
+  #conn { position: absolute; left: 12px; bottom: 10px; color: var(--muted); font-size: 11px; }
+  #conn.off { color: var(--accent); }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="eye"></div>
+<div id="handle" title="Drag to the height of your Claude Code prompt. Double-click to reset.">eye level &rarr;</div>
+<div id="label">
+  <div class="artist">Claude</div>
+  <div class="title">Untitled</div>
+  <div class="medium">Paint on canvas</div>
+  <div class="count"></div>
+  <div class="now"></div>
+</div>
+<div id="conn">connecting…</div>
+<script>
+"use strict";
+const PX = 2.5;                 // canvas pixels per millimetre
+const SNAP_MAX = 1568;          // long edge of a snapshot, in pixels
+const EYE_DEFAULT = 0.57;       // a gallery hangs a work's centre at eye level
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+const $ = (s) => document.querySelector(s);
+
+/* ---------- eye level and layout ---------- */
+let eye = parseFloat(new URLSearchParams(location.search).get("eye")) || parseFloat(localStorage.getItem("eye")) || EYE_DEFAULT;
+let canvasMM = { width: 600, height: 450 };
+
+function layout() {
+  eye = Math.min(0.85, Math.max(0.2, eye));
+  const vw = innerWidth, vh = innerHeight, eyeY = eye * vh, pad = 28;
+  const label = $("#label"), side = vw >= 760;
+  const labelW = side ? 210 : 0, gap = side ? 40 : 0;
+  const maxW = vw - 2 * pad - labelW - gap;
+  const maxH = 2 * (Math.min(eyeY, vh - eyeY) - pad);
+  const s = Math.max(0.05, Math.min(maxW / canvasMM.width, maxH / canvasMM.height));
+  const w = canvasMM.width * s, h = canvasMM.height * s;
+  const left = (vw - (w + gap + labelW)) / 2;
+  Object.assign(cv.style, { width: w + "px", height: h + "px", left: left + "px", top: (eyeY - h / 2) + "px" });
+  $("#eye").style.top = eyeY + "px";
+  $("#handle").style.top = eyeY + "px";
+  if (side) Object.assign(label.style, { left: (left + w + gap) + "px", top: (eyeY + 14) + "px", right: "", bottom: "" });
+  else Object.assign(label.style, { left: "", top: "", right: "12px", bottom: "34px" });
+}
+addEventListener("resize", layout);
+
+(function dragEye() {
+  const handle = $("#handle"), line = $("#eye");
+  let dragging = false;
+  handle.addEventListener("pointerdown", (e) => { dragging = true; handle.setPointerCapture(e.pointerId); handle.classList.add("dragging"); line.classList.add("dragging"); });
+  handle.addEventListener("pointermove", (e) => { if (dragging) { eye = e.clientY / innerHeight; layout(); } });
+  handle.addEventListener("pointerup", () => { dragging = false; handle.classList.remove("dragging"); line.classList.remove("dragging"); localStorage.setItem("eye", eye.toFixed(4)); });
+  handle.addEventListener("dblclick", () => { eye = EYE_DEFAULT; localStorage.removeItem("eye"); layout(); });
+})();
+
+/* ---------- brush ---------- */
+function rng32(a) {
+  return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const seedOf = (passN, i, j = 0) => (passN * 73856093) ^ (i * 19349663) ^ (j * 83492791) ^ 0x9e3779b9;
+const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function samplePath(pts, step) {
+  if (pts.length === 1) return [pts[0], pts[0]];
+  const P = [pts[0], ...pts, pts[pts.length - 1]], out = [];
+  for (let i = 1; i < P.length - 2; i++) {
+    const [p0, p1, p2, p3] = [P[i - 1], P[i], P[i + 1], P[i + 2]];
+    const n = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step));
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  out.push(P[P.length - 2]);
+  return out;
+}
+
+// A stroke from the plan becomes one or more brush paths, in canvas pixels.
+function brushPaths(s, rng) {
+  const size = s.size * PX, base = { color: s.color, opacity: s.opacity, brush: s.brush, size };
+  if (s.kind === "stroke") return [{ ...base, pts: s.pts.map(([x, y]) => [x * PX, y * PX]) }];
+  if (s.kind === "dab") {
+    const [x, y] = s.pts[0].map((v) => v * PX), a = rng() * Math.PI, d = size * 0.45, bow = (rng() - 0.5) * size * 0.3;
+    const dx = Math.cos(a) * d, dy = Math.sin(a) * d;
+    return [{ ...base, pts: [[x - dx, y - dy], [x - dy / d * bow, y + dx / d * bow], [x + dx, y + dy]] }];
+  }
+  // wash: overlapping horizontal strokes, back and forth, clipped to the rectangle
+  const [x, y, w, h] = s.rect.map((v) => v * PX), row = Math.max(1, size * 0.55), paths = [];
+  const clip = [x, y, w, h];
+  let k = 0;
+  for (let ry = y + Math.min(size * 0.3, h / 2); ry <= y + h - Math.min(size * 0.3, h / 2) + 0.01 || k === 0; ry += row, k++) {
+    const n = Math.max(2, Math.round(w / (size * 2)) + 1), pts = [];
+    for (let i = 0; i < n; i++) pts.push([x - size * 0.4 + (w + size * 0.8) * i / (n - 1), ry + (rng() - 0.5) * size * 0.16]);
+    if (k % 2) pts.reverse();
+    paths.push({ ...base, pts, clip });
+  }
+  const last = y + h - Math.min(size * 0.3, h / 2);
+  if (paths.length && last - paths[paths.length - 1].pts[0][1] > row * 0.15) {
+    paths.push({ ...base, pts: [[x - size * 0.4, last], [x + w + size * 0.4, last + (rng() - 0.5) * size * 0.1]], clip });
+  }
+  return paths;
+}
+
+const CHUNK = 5;   // samples per drawing step
+function drawable(path, rng) {
+  const s = samplePath(path.pts, 2), n = s.length;
+  const nx = new Float32Array(n), ny = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = s[Math.max(0, i - 1)], b = s[Math.min(n - 1, i + 1)];
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+    nx[i] = -dy / L; ny[i] = dx / L;
+  }
+  const kind = path.brush, size = path.size, rgb = hexRgb(path.color);
+  const count = kind === "flat" ? clamp(Math.round(size / 1.2), 4, 48) : clamp(Math.round(size / 1.6), 3, 36);
+  const decay = { round: 0.3, flat: 0.25, dry: 0.5, glaze: 0.1 }[kind] ?? 0.3;
+  const steps = Math.max(1, Math.ceil((n - 1) / CHUNK));
+  const ragged = Math.min(0.06, size * 0.5 / Math.max(1, (n - 1) * 2));   // bristle ends differ by about half a brush width
+  const bristles = [];
+  for (let b = 0; b < count; b++) {
+    const shade = (rng() - 0.5) * 0.16;
+    const c = rgb.map((v) => clamp(Math.round(shade > 0 ? v + (255 - v) * shade : v * (1 + shade)), 0, 255));
+    const skip = kind === "dry" ? Array.from({ length: steps }, (_, i) => rng() < 0.2 + 0.45 * i / steps) : null;
+    bristles.push({
+      off: ((b + 0.5) / count - 0.5 + (rng() - 0.5) / count) * size * (kind === "flat" ? 1 : 0.92),
+      lw: Math.max(0.6, size / count * (kind === "glaze" ? 2.6 : 1.9) * (0.7 + rng() * 0.6)),
+      rgb: c,
+      alpha: path.opacity * (kind === "glaze" ? 0.28 : 0.55 + rng() * 0.4),
+      start: rng() * ragged, end: 1 - rng() * ragged * 1.3, skip,
+    });
+  }
+  const taper = (t) => kind === "flat" ? 1 : Math.sqrt(clamp(Math.min(t / 0.1, (1 - t) / 0.15), 0.25, 1));
+  function step(i) {
+    const a = i * CHUNK, z = Math.min(n - 1, a + CHUNK);
+    if (path.clip) { ctx.save(); ctx.beginPath(); ctx.rect(...path.clip); ctx.clip(); }
+    ctx.lineCap = i === 0 || i === steps - 1 ? "round" : "butt"; ctx.lineJoin = "round";
+    for (const br of bristles) {
+      const t0 = a / (n - 1 || 1);
+      if (t0 < br.start || t0 > br.end || (br.skip && br.skip[i])) continue;
+      ctx.beginPath();
+      for (let j = a; j <= z; j++) {
+        const tp = taper(j / (n - 1 || 1)), x = s[j][0] + nx[j] * br.off * tp, y = s[j][1] + ny[j] * br.off * tp;
+        j === a ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      if (a === z) ctx.lineTo(s[a][0] + 0.01, s[a][1]);
+      ctx.strokeStyle = `rgba(${br.rgb[0]},${br.rgb[1]},${br.rgb[2]},${(br.alpha * (1 - decay * t0)).toFixed(3)})`;
+      ctx.lineWidth = br.lw;
+      ctx.stroke();
+    }
+    if (path.clip) ctx.restore();
+  }
+  return { steps, step };
+}
+
+function drawablesFor(pass) {
+  const out = [];
+  pass.strokes.forEach((s, i) => {
+    const rng = rng32(seedOf(pass.n, i));
+    for (const p of brushPaths(s, rng)) out.push(drawable(p, rng));
+  });
+  return out;
+}
+
+function drawGround(c) {
+  cv.width = Math.round(c.width * PX); cv.height = Math.round(c.height * PX);
+  ctx.fillStyle = c.ground; ctx.fillRect(0, 0, cv.width, cv.height);
+  const rng = rng32(seedOf(c.id, 7));   // a faint linen weave
+  ctx.lineWidth = 1;
+  for (let x = 0; x < cv.width; x += 3 + rng() * 3) {
+    ctx.strokeStyle = `rgba(${rng() < 0.5 ? "0,0,0" : "255,255,255"},${(0.006 + rng() * 0.014).toFixed(3)})`;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + (rng() - 0.5) * 3, cv.height); ctx.stroke();
+  }
+  for (let y = 0; y < cv.height; y += 3 + rng() * 3) {
+    ctx.strokeStyle = `rgba(${rng() < 0.5 ? "0,0,0" : "255,255,255"},${(0.006 + rng() * 0.014).toFixed(3)})`;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cv.width, y + (rng() - 0.5) * 3); ctx.stroke();
+  }
+}
+
+/* ---------- painting live: new passes are painted stroke by stroke ---------- */
+const queue = [];
+let current = null, remaining = 0;
+function frame() {
+  let budget = Math.max(2, Math.ceil(remaining / 240));   // a long queue finishes in about four seconds
+  while (budget > 0 && (current || queue.length)) {
+    if (!current) current = { d: queue.shift(), i: 0 };
+    current.d.step(current.i++); remaining--; budget--;
+    if (current.i >= current.d.steps) current = null;
+  }
+  maybeSnapshot();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+// A hidden tab gets no animation frames: paint what is queued at once, so a snapshot still comes.
+setInterval(() => {
+  if (!document.hidden) return;
+  while (current || queue.length) {
+    if (!current) current = { d: queue.shift(), i: 0 };
+    current.d.step(current.i++); remaining--;
+    if (current.i >= current.d.steps) current = null;
+  }
+  maybeSnapshot();
+}, 250);
+
+/* ---------- state from the server ---------- */
+let rendered = { canvasId: null, passes: [] }, version = 0, snapWanted = 0, snapSent = 0;
+
+function apply(st) {
+  const c = st.canvas;
+  canvasMM = { width: c.width, height: c.height };
+  const same = rendered.canvasId === c.id && rendered.passes.length <= st.passes.length &&
+               rendered.passes.every((n, i) => st.passes[i].n === n);
+  if (!same) {
+    queue.length = 0; current = null; remaining = 0;
+    drawGround(c);
+    for (const p of st.passes) for (const d of drawablesFor(p)) for (let i = 0; i < d.steps; i++) d.step(i);
+    rendered = { canvasId: c.id, passes: st.passes.map((p) => p.n) };
+  } else {
+    for (const p of st.passes.slice(rendered.passes.length)) {
+      for (const d of drawablesFor(p)) { queue.push(d); remaining += d.steps; }
+      rendered.passes.push(p.n);
+    }
+  }
+  layout();
+  const s = st.status, strokes = st.passes.reduce((t, p) => t + p.strokes.length, 0);
+  $("#label .title").textContent = c.title || s.request || "Untitled";
+  $("#label .medium").textContent = `Paint on canvas, ${c.width} × ${c.height} mm`;
+  $("#label .count").textContent = st.passes.length ? `${st.passes.length} pass${st.passes.length > 1 ? "es" : ""} · ${strokes} strokes` : "";
+  const now = $("#label .now");
+  now.textContent = s.doing || s.done || "";
+  now.className = "now" + (s.doing ? " doing" : "");
+  if (st.local && st.snap_req > snapSent) snapWanted = st.snap_req;
+  document.body.classList.toggle("remote", !st.local);
+}
+
+function maybeSnapshot() {
+  if (!snapWanted || snapWanted <= snapSent || current || queue.length) return;
+  const req = snapWanted; snapSent = req;
+  const k = Math.min(1, SNAP_MAX / Math.max(cv.width, cv.height));
+  const out = document.createElement("canvas");
+  out.width = Math.round(cv.width * k); out.height = Math.round(cv.height * k);
+  out.getContext("2d").drawImage(cv, 0, 0, out.width, out.height);
+  out.toBlob((b) => fetch("/snapshot.png?req=" + req, { method: "POST", body: b }), "image/png");
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function poll() {
+  for (;;) {
+    try {
+      const st = await (await fetch("/state?after=" + version)).json();
+      version = st.version;
+      apply(st);
+      $("#conn").textContent = ""; $("#conn").className = "";
+    } catch (e) {
+      $("#conn").textContent = "canvas server not running · python3 -m painter start"; $("#conn").className = "off";
+      version = 0;
+      await sleep(1500);
+    }
+  }
+}
+layout();
+poll();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# trunk and limbs
+brush violet/burnt-umber:0.4 34 0.9 round
+stroke 396.1 460 395.1 420 394.7 380 395.7 340 398.5 300 403.1 260 408.8 220 414.4 180 419.1 140 421.9 100 422.9 60 422.5 20
+brush prussian-blue/violet:0.5 16 0.75 round
+stroke 412.8 460 411.1 420 410.0 380 410.3 340 412.5 300 416.4 260 421.4 220 426.3 180 430.3 140 432.5 100 432.8 60 431.6 20
+brush yellow-ochre/cadmium-orange:0.3 10 0.85 dry
+stroke 379.4 460 379.1 420 379.4 380 381.0 340 384.6 300 389.9 260 396.2 220 402.6 180 407.9 140 411.4 100 413.1 60 413.3 20
+brush naples-yellow/rose:0.3 5 0.8 dry
+stroke 374.9 450 374.9 400 376.4 350 380.8 300 387.9 250 396.1 200 403.6 150 408.6 100 410.6 50
+brush violet/burnt-sienna:0.4 16 0.9 round
+stroke 401.9 268.0 330.0 252.0 260.0 246.0 190.0 236.0 120.0 238.0
+brush yellow-ochre/naples-yellow:0.4 5 0.85 dry
+stroke 401.9 263.0 330.0 247.0 260.0 241.0 190.0 231.0 120.0 233.0
+brush prussian-blue/violet:0.6 4 0.6 round
+stroke 401.9 273.0 330.0 257.0 260.0 251.0 190.0 241.0 120.0 243.0
+brush violet/burnt-umber:0.5 7 0.85 round
+stroke 418.0 150.0 450.0 100.0 500.0 50.0 520.0 0.0
+brush violet/burnt-umber:0.5 7 0.85 round
+stroke 420.7 120.0 340.0 95.0 270.0 70.0 200.0 60.0
+brush violet/burnt-umber:0.5 7 0.85 round
+stroke 411.7 200.0 470.0 205.0 540.0 190.0 600.0 170.0

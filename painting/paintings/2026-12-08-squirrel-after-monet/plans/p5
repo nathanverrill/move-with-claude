@@ -1,0 +1,26 @@
+# the squirrel
+brush burnt-sienna/cadmium-orange:0.4 9 0.9 round
+stroke 270 238 292 222 300 196 292 172 276 168
+brush cadmium-orange/burnt-sienna:0.4 7 0.85 dry
+stroke 272 234 288 216 294 192 286 176 276 172
+brush burnt-sienna/cadmium-orange:0.3 13 0.95 round
+stroke 258 238 256 218 250 202
+brush burnt-sienna/cadmium-orange:0.35 9 0.95 round
+stroke 248 196 238 190 230 192
+brush burnt-sienna 3 0.95 round
+stroke 239 186 238 178
+stroke 245 186 246 178
+brush naples-yellow/titanium-white:0.3 4 0.85 round
+stroke 251 228 249 214 246 204
+brush cadmium-yellow/cadmium-orange:0.4 2.5 0.8 dry
+stroke 252 206 246 200 238 196
+stroke 284 180 296 196 292 220
+brush violet/burnt-sienna:0.35 4 0.7 round
+stroke 264 238 266 224 262 210
+stroke 276 236 268 238 258 240
+brush prussian-blue/alizarin:0.4 1.8 1 round
+dab 235 190
+brush cadmium-orange/burnt-sienna:0.4 3 0.9 round
+stroke 248 222 242 214 238 210
+brush yellow-ochre/burnt-sienna:0.3 4 0.95 round
+dab 236 210
