@@ -62,12 +62,20 @@
   }
   @keyframes pulse { 50% { opacity: .25; } }
   body.remote #handle { display: none; }   /* a remote viewer sees the canvas centred, no eye-level tab */
+  #arm { position: fixed; inset: 0; pointer-events: none; }
+  #play {
+    margin-top: 10px; padding: 5px 12px; font: inherit; font-size: 12px; cursor: pointer;
+    background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 999px;
+  }
+  #play:hover { border-color: var(--accent); }
+  #play[hidden] { display: none; }
   #conn { position: absolute; left: 12px; bottom: 10px; color: var(--muted); font-size: 11px; }
   #conn.off { color: var(--accent); }
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
+<canvas id="arm"></canvas>
 <div id="eye"></div>
 <div id="handle" title="Drag to the height of your Claude Code prompt. Double-click to reset.">eye level &rarr;</div>
 <div id="label">
@@ -76,6 +84,7 @@
   <div class="medium">Paint on canvas</div>
   <div class="count"></div>
   <div class="now"></div>
+  <button id="play" hidden>&#9654; Play the arm</button>
 </div>
 <div id="conn">connecting…</div>
 <script>
@@ -96,13 +105,16 @@ function layout() {
   const vw = innerWidth, vh = innerHeight, eyeY = eye * vh, pad = 28;
   const label = $("#label"), side = vw >= 760;
   const labelW = side ? 210 : 0, gap = side ? 40 : 0;
+  const PALETTE_MM = 150;   // room on the left for the arm's palette
   const maxW = vw - 2 * pad - labelW - gap;
   const maxH = 2 * (Math.min(eyeY, vh - eyeY) - pad);
-  const s = Math.max(0.05, Math.min(maxW / canvasMM.width, maxH / canvasMM.height));
+  const s = Math.max(0.05, Math.min(maxW / (canvasMM.width + PALETTE_MM), maxH / canvasMM.height));
   const w = canvasMM.width * s, h = canvasMM.height * s;
-  const left = (vw - (w + gap + labelW)) / 2;
+  const left = (vw - (PALETTE_MM * s + w + gap + labelW)) / 2 + PALETTE_MM * s;
   Object.assign(cv.style, { width: w + "px", height: h + "px", left: left + "px", top: (eyeY - h / 2) + "px" });
   $("#eye").style.top = eyeY + "px";
+  arm.width = vw; arm.height = vh;
+  if (typeof show !== "undefined" && !show) drawIdle();
   $("#handle").style.top = eyeY + "px";
   if (side) Object.assign(label.style, { left: (left + w + gap) + "px", top: (eyeY + 14) + "px", right: "", bottom: "" });
   else Object.assign(label.style, { left: "", top: "", right: "12px", bottom: "34px" });
@@ -252,6 +264,7 @@ function frame() {
     current.d.step(current.i++); remaining--; budget--;
     if (current.i >= current.d.steps) current = null;
   }
+  playArm(performance.now());
   maybeSnapshot();
   requestAnimationFrame(frame);
 }
@@ -267,20 +280,150 @@ setInterval(() => {
   maybeSnapshot();
 }, 250);
 
+/* ---------- the arm: plays a motion path from `painter perform` ---------- */
+// A two-joint arm, seen from the front, its shoulder below and to the right of the canvas.
+// It follows the path from the server and paints where the brush touches (z = 0).
+const arm = document.getElementById("arm"), actx = arm.getContext("2d");
+const UPPER = 450, FORE = 450;   // mm: reaches the whole canvas and the palette
+let show = null, performId = null, dirty = false, lastCanvas = null, lastState = null, pageVersion = null;
+
+async function startPerform() {
+  const p = await (await fetch("/perform")).json();
+  if (!p.moves || p.moves.length < 2) {
+    $("#label .now").textContent = "No motion path yet: python3 -m painter perform <plans>";
+    return;
+  }
+  queue.length = 0; current = null; remaining = 0;
+  drawGround(lastCanvas);          // a blank canvas: the arm paints the plans from the start
+  dirty = true;
+  show = { ...p, i: 1, t: 0, last: performance.now(), brush: null };
+  $("#play").innerHTML = "&#9632; Stop";
+}
+
+function stopPerform() {           // back to the painting
+  show = null;
+  dirty = false;
+  rendered = { canvasId: null, passes: [] };
+  $("#play").innerHTML = "&#9654; Play the arm";
+  if (lastState) apply(lastState);
+  drawIdle();
+}
+
+function drawIdle() {              // no arm: just the palette, if a motion path is loaded
+  actx.clearRect(0, 0, arm.width, arm.height);
+  const palette = (lastState && lastState.palette) || [];
+  if (palette.length) drawPalette(palette, null);
+}
+
+$("#play").addEventListener("click", () => (show ? stopPerform() : startPerform()));
+
+const at = (a, b, t) => { const f = (t - a.t) / ((b.t - a.t) || 1); return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f }; };
+
+function playArm(now) {
+  if (!show) return;
+  actx.clearRect(0, 0, arm.width, arm.height);
+  const m = show.moves, t1 = show.t + Math.min(0.25, (now - show.last) / 1000) * show.speed;
+  show.last = now;
+  while (show.i < m.length) {
+    const a = m[show.i - 1], b = m[show.i];
+    const from = Math.max(show.t, a.t), to = Math.min(t1, b.t);
+    if (a.z === 0 && b.z === 0 && to > from && show.brush) paintSegment(at(a, b, from), at(a, b, to), show.brush);
+    if (b.t > t1) break;
+    if (b.brush) show.brush = b.brush;
+    show.i++;
+  }
+  show.t = t1;
+  const done = show.i >= m.length;
+  const pos = done ? m[m.length - 1] : at(m[show.i - 1], m[show.i], t1);
+  drawArm(pos);
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  const now_ = $("#label .now");
+  now_.textContent = done ? `The arm painted ${show.name}.` : `Arm painting ${show.name}: ${mmss(t1)} of ${mmss(m[m.length - 1].t)}`;
+  now_.className = "now" + (done ? "" : " doing");
+  if (done) { show = null; $("#play").innerHTML = "&#9654; Play again"; drawIdle(); }
+}
+
+function paintSegment(p, q, b) {
+  ctx.lineCap = "round";
+  ctx.strokeStyle = b.color;
+  ctx.globalAlpha = b.opacity;
+  ctx.lineWidth = b.size * PX;
+  ctx.beginPath(); ctx.moveTo(p.x * PX, p.y * PX); ctx.lineTo(q.x * PX, q.y * PX); ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+function drawPalette(wells, using) {
+  // a wooden palette with a thumb hole, and a well of each colour; the well in use is ringed
+  const r = cv.getBoundingClientRect(), k = r.width / canvasMM.width;
+  const scr = (x, y) => [r.left + x * k, r.top + y * k];
+  const xs = wells.map((w) => w.x), ys = wells.map((w) => w.y);
+  const step = ys.length > 3 ? Math.min(...ys.filter((y) => y > ys[0]).map((y) => y - ys[0]), 24) : 24;
+  const rad = Math.min(9, step * 0.42);
+  const [x0, y0] = scr(Math.min(...xs) - 20, Math.min(...ys) - 18);
+  const [x1, y1] = scr(Math.max(...xs) + 20, Math.max(...ys) + 45);
+  actx.fillStyle = "#d8c39d"; actx.strokeStyle = "rgba(120, 90, 50, .5)"; actx.lineWidth = 1.5;
+  actx.beginPath(); actx.roundRect(x0, y0, x1 - x0, y1 - y0, 28 * k); actx.fill(); actx.stroke();
+  actx.fillStyle = "#e7e3db";                                            // the thumb hole
+  actx.beginPath(); actx.ellipse(x1 - 22 * k, y1 - 22 * k, 9 * k, 12 * k, 0, 0, 7); actx.fill(); actx.stroke();
+  for (const w of wells) {
+    const [wx, wy] = scr(w.x, w.y);
+    actx.fillStyle = w.color; actx.beginPath(); actx.arc(wx, wy, rad * k, 0, 7); actx.fill();
+    const on = w.color === using;
+    actx.lineWidth = on ? 3 : 1; actx.strokeStyle = on ? "#c2603f" : "rgba(80, 60, 30, .35)";
+    actx.beginPath(); actx.arc(wx, wy, (rad + (on ? 3 : 0)) * k, 0, 7); actx.stroke();
+  }
+}
+
+function drawArm(p) {
+  const r = cv.getBoundingClientRect(), k = r.width / canvasMM.width;
+  const scr = (x, y) => [r.left + x * k, r.top + y * k];
+  const sh = [canvasMM.width * 0.75, canvasMM.height * 1.35];           // shoulder, mm
+  // two-joint inverse kinematics, the elbow kept out to the right
+  const dx = p.x - sh[0], dy = p.y - sh[1];
+  const d = clamp(Math.hypot(dx, dy), 1, UPPER + FORE - 1);
+  const bend = Math.acos(clamp((UPPER * UPPER + d * d - FORE * FORE) / (2 * UPPER * d), -1, 1));
+  const ang = Math.atan2(dy, dx);
+  const e1 = [sh[0] + UPPER * Math.cos(ang + bend), sh[1] + UPPER * Math.sin(ang + bend)];
+  const e2 = [sh[0] + UPPER * Math.cos(ang - bend), sh[1] + UPPER * Math.sin(ang - bend)];
+  const elbow = e1[0] > e2[0] ? e1 : e2;
+  const [S, E, W] = [scr(...sh), scr(...elbow), scr(p.x, p.y)];
+  drawPalette(show.palette || [], show.brush && show.brush.color);
+  actx.lineCap = "round"; actx.strokeStyle = "rgba(70, 72, 80, .5)";
+  actx.lineWidth = 14 * k; actx.beginPath(); actx.moveTo(...S); actx.lineTo(...E); actx.stroke();
+  actx.lineWidth = 9 * k; actx.beginPath(); actx.moveTo(...E); actx.lineTo(...W); actx.stroke();
+  actx.fillStyle = "rgba(194, 96, 63, .8)";
+  for (const [x, y, rad] of [[...S, 11], [...E, 8]]) { actx.beginPath(); actx.arc(x, y, rad * k, 0, 7); actx.fill(); }
+  const size = (show.brush ? show.brush.size : 6) / 2 * k;               // the brush tip: filled when it touches
+  actx.beginPath(); actx.arc(...W, Math.max(3, size * (1 + p.z / 15)), 0, 7);
+  if (p.z === 0 && show.brush) { actx.fillStyle = show.brush.color; actx.fill(); }
+  else { actx.lineWidth = 2; actx.strokeStyle = "rgba(70, 72, 80, .9)"; actx.stroke(); }
+}
+
 /* ---------- state from the server ---------- */
 let rendered = { canvasId: null, passes: [] }, version = 0, snapWanted = 0, snapSent = 0;
 
 function apply(st) {
   const c = st.canvas;
   canvasMM = { width: c.width, height: c.height };
+  if (pageVersion && st.page !== pageVersion) location.reload();   // the page was changed: load it again
+  pageVersion = st.page;
+  lastCanvas = c;
+  lastState = st;
+  $("#play").hidden = !(st.perform_id > 0);
   const same = rendered.canvasId === c.id && rendered.passes.length <= st.passes.length &&
                rendered.passes.every((n, i) => st.passes[i].n === n);
-  if (!same) {
+  const grew = st.passes.length !== rendered.passes.length;
+  if (performId === null) performId = st.perform_id || 0;   // do not replay an old performance on load
+  if ((st.perform_id || 0) > performId) { performId = st.perform_id; startPerform(); }
+  if (show) {
+    // the arm is painting: the canvas is left to it
+  } else if (!same || (dirty && grew)) {
+    dirty = false;
     queue.length = 0; current = null; remaining = 0;
     drawGround(c);
     for (const p of st.passes) for (const d of drawablesFor(p)) for (let i = 0; i < d.steps; i++) d.step(i);
     rendered = { canvasId: c.id, passes: st.passes.map((p) => p.n) };
-  } else {
+  } else if (!dirty) {
     for (const p of st.passes.slice(rendered.passes.length)) {
       for (const d of drawablesFor(p)) { queue.push(d); remaining += d.steps; }
       rendered.passes.push(p.n);
@@ -292,9 +435,12 @@ function apply(st) {
   $("#label .medium").textContent = `Paint on canvas, ${c.width} × ${c.height} mm`;
   $("#label .count").textContent = st.passes.length ? `${st.passes.length} pass${st.passes.length > 1 ? "es" : ""} · ${strokes} strokes` : "";
   const now = $("#label .now");
-  now.textContent = s.doing || s.done || "";
-  now.className = "now" + (s.doing ? " doing" : "");
+  if (!show) {
+    now.textContent = s.doing || s.done || "";
+    now.className = "now" + (s.doing ? " doing" : "");
+  }
   if (st.local && st.snap_req > snapSent) snapWanted = st.snap_req;
+  if (!show) drawIdle();
   document.body.classList.toggle("remote", !st.local);
 }
 

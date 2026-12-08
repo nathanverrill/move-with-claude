@@ -9,6 +9,7 @@ app/ on PYTHONPATH); from a terminal, run it inside painting/app/.
     wash 0 0 600 180
     EOF
     python3 -m painter paint paintings/<name>/plans/p1 paintings/<name>/plans/p2   # several passes
+    python3 -m painter perform paintings/<name>/plans/p6 --speed 10   # watch an arm paint it
     python3 -m painter look                       # a picture of the canvas: out/canvas.png
     python3 -m painter undo                       # take the last pass away
     python3 -m painter list                       # the passes so far
@@ -21,6 +22,7 @@ app/ on PYTHONPATH); from a terminal, run it inside painting/app/.
 
 import argparse
 import json
+import os
 import sys
 import webbrowser
 
@@ -88,6 +90,31 @@ def cmd_paint(a):
         print(f"Painted pass {r['n']} '{r['name']}': {r['strokes']} strokes.")
     if not r["viewer"]:
         print(f"The page is not open, so no one sees it: python3 -m painter start (or open {url('/')}).")
+
+
+def cmd_perform(a):
+    """Turn plans into a motion path, save it, and show an arm painting it on the page."""
+    from . import motion
+    ensure_running()
+    c = call("/api/summary")["canvas"]
+    strokes = []
+    for f in a.file:
+        try:
+            strokes += plan.parse(open(f).read(), c["width"], c["height"])[1]
+        except plan.PlanError as e:
+            sys.exit(f"{f}:\n  " + "\n  ".join(e.problems))
+    wells = motion.palette(strokes)
+    moves = motion.path(strokes, wells)
+    out = a.out or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(a.file[0]))), "motion.json")
+    with open(out, "w") as fh:
+        json.dump({"units": "mm, seconds; z is height above the canvas", "palette": wells, "moves": moves}, fh)
+    r = call("/api/perform", {"moves": moves, "speed": a.speed, "palette": wells,
+                              "name": ", ".join(os.path.basename(f) for f in a.file)})
+    secs = moves[-1]["t"]
+    print(f"Motion path: {len(moves)} moves, {len(wells)} colours on the palette, "
+          f"{secs / 60:.1f} minutes at arm speed, saved to {out}.")
+    print(f"Playing at {a.speed:g}x: about {secs / a.speed / 60:.1f} minutes." if r["viewer"]
+          else f"The page is not open: python3 -m painter start (or open {url('/')}).")
 
 
 def cmd_undo(a):
@@ -173,6 +200,12 @@ def main(argv=None):
     s.add_argument("file", nargs="+")
     s.add_argument("--say", help="the words of the request this pass is for")
     s.set_defaults(fn=cmd_paint)
+
+    s = sub.add_parser("perform", help="turn plans into a motion path and watch an arm paint it")
+    s.add_argument("file", nargs="+")
+    s.add_argument("--speed", type=float, default=10, help="playback speed, times real arm speed (default 10)")
+    s.add_argument("--out", help="where to save the motion path (default: motion.json in the painting's folder)")
+    s.set_defaults(fn=cmd_perform)
 
     sub.add_parser("undo", help="take away the last pass").set_defaults(fn=cmd_undo)
     sub.add_parser("list", help="the passes so far").set_defaults(fn=cmd_list)

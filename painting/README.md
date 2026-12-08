@@ -41,4 +41,4 @@ Then try:
 
 To let others watch, `app/scripts/share.sh` opens a watch-only link through [ngrok](https://ngrok.com) (installed and signed in). Viewers see the canvas paint live; only your computer can paint.
 
-The canvas is in millimetres, so the same plans can later drive a plotter or a robot arm.
+The canvas is in millimetres, so the same plans can drive a robot. `python3 -m painter perform <plans>` turns them into a motion path (the brush tip's position and height over time, lifting between strokes and dipping in the right well on a palette of every colour it uses) and shows an arm painting it on the page, with a Play button to watch it again: the first step toward a controller for a humanoid painter.

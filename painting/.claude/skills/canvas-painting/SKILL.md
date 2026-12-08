@@ -12,6 +12,7 @@ Run from `painting/`. The canvas server runs in Docker; any command starts it.
 - `python3 -m painter new --size 600x450 --ground <colour> --title "<title>"` - a fresh canvas (the old one goes to `app/out/history/`).
 - `python3 -m painter paint <plan files...> --say "<what was asked>"` - one **pass** per file, in order. A bad line paints nothing and says why.
 - `python3 -m painter look` - saves the canvas to `app/out/canvas.png`. **Read it**: that is how you see what you painted.
+- `python3 -m painter perform <plan files...> --speed 10` - turns plans into a motion path (`motion.json` in the painting's folder: the brush tip's x, y and height in mm over time, lifting between strokes and dipping in the right colour's well on a palette left of the canvas; the wells are in the file too) and shows a two-joint arm painting it on the page. It does not change the painting. The page's Play button replays the last path; Stop goes back to the painting. This is the step toward a controller for a robot painter.
 - `python3 -m painter undo` takes away the last pass; `list` shows the passes; `palette` the pigments.
 - `python3 -m painter status doing "<step>"` shows what you are doing on the wall label.
 

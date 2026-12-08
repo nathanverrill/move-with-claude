@@ -9,6 +9,8 @@ the page back to the command line. Listens on 127.0.0.1 only.
     POST /api/status        {request?, doing?, done?, end?}
     POST /api/snapshot      asks the page for a picture; answers when it is saved
     POST /snapshot.png?req=N   the page's picture
+    POST /api/perform       {moves, speed, name}: the page plays it with the arm
+    GET  /perform           the last motion path sent
     POST /api/shutdown
 
 Requests from this computer may do anything. Requests that come through a tunnel
@@ -35,6 +37,7 @@ class Canvas:
         self.snapshot_path = snapshot_path or OUT / "canvas.png"
         self.cond = threading.Condition()
         self.last_viewer = 0.0
+        self.perform = {}  # the last motion path, kept in memory only
 
     def changed(self):
         self.cond.notify_all()
@@ -78,7 +81,10 @@ def make_handler(canvas):
                     canvas.cond.wait_for(lambda: canvas.state.data["version"] > after, POLL_SECONDS)
                     if local:
                         canvas.last_viewer = time.time()
-                    return self.send(200, {**canvas.state.data, "local": local})
+                    page = int((WEB / "index.html").stat().st_mtime)  # the page reloads when this changes
+                    return self.send(200, {**canvas.state.data, "local": local, "page": page})
+            if url.path == "/perform":
+                return self.send(200, canvas.perform)
             if url.path == "/api/summary":
                 with canvas.cond:
                     return self.send(200, canvas.state.summary())
@@ -127,6 +133,12 @@ def make_handler(canvas):
                     if not ok:
                         return self.send(504, {"error": "the page did not send a picture in time"})
                     reply = {"path": str(canvas.snapshot_path)}
+                elif url.path == "/api/perform":
+                    canvas.perform = args
+                    st.data["palette"] = args.get("palette", [])  # small: kept, so the page always shows it
+                    st.data["perform_id"] = st.data.get("perform_id", 0) + 1
+                    st.save()
+                    reply = {"perform_id": st.data["perform_id"], "viewer": time.time() - canvas.last_viewer < VIEWER_SECONDS}
                 elif url.path == "/api/shutdown":
                     self.send(200, {"ok": True})
                     threading.Thread(target=self.server.shutdown, daemon=True).start()
