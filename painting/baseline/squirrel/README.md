@@ -16,3 +16,13 @@ The regression case for painting v2. It is the v1 painting (tag `v1-poc`) exactl
 | `v1-render.jpg` | The same, as shown in the READMEs. |
 
 To check it: `python3 generate.py` rewrites `plans/` and `git diff` shows nothing.
+
+## History: the p5 discrepancy
+
+The squirrel pass in the v1 archive (tag `v1-poc`, `paintings/2026-12-08-squirrel-after-monet/plans/p5`) is **not** the squirrel v1 painted. It holds the generator's first-try squirrel (14 strokes, a 9 mm brush), which was undone during painting. The pass v1 actually painted, and which `v1-render.png` shows, was written by hand: 18 strokes, starting with a 22 mm tail plume.
+
+The hand-written pass was lost when the painting was first committed, because the generator, run afterwards, overwrote `p5`. Nobody noticed, because the render was correct and the plan file looked plausible.
+
+v2's step 1 found it. Converting the baseline to PAL and comparing it stroke by stroke with v1's own saved canvas state gave 4,556 strokes, not 4,560. The difference was all in `p5`. The hand-written pass was restored from that canvas state, and all 4,560 strokes now match exactly. The tag is left as it was, as the historical record.
+
+This is what a deterministic contract check adds over looking at a picture: it found an error that visual inspection had not.
