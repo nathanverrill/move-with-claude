@@ -25,6 +25,9 @@ Write each pass of a painting as one intention:
 
 `tools/take-stock/when.py` pauses at the end of every pass. A pass the robot got wrong is a pause too.
 
+**A pause is always between strokes, never during one.** Finish the stroke, lift the brush, then
+look. A robot taking stock does the same: it completes the stroke in hand and lifts clear first.
+
 ## Ways of looking
 
 Taking stock is every way of looking below, all at once, each at the whole painting. `take_stock.py`
@@ -38,7 +41,7 @@ remove a way here; its picture is made in `tools/take-stock/views.py`.
 - far: It is shown small, as if from across a room.
 
 Each reviewer gets its one view and a two-line prompt, and nothing else: no brief, no PAL, no
-history, no tools, and not each other's answers. All of them take about 20 s and $0.12 together.
+history, no tools, and not each other's answers. All of them take about 20 s and $0.12 to $0.21 together (more for a busier painting).
 - **One view per reviewer, never a sheet of views:** a sheet lets one view explain away another.
 - **No intent, minimal steering:** a reviewer is told only how its view is shown, never what the
   painting is meant to be or what to look for.
@@ -63,3 +66,7 @@ where the painting can change your mind.
 - **Not what you meant, but alive** (an edge that came out better than planned, a colour that
   sings): keep it, and let the next intention build on it.
 - **What you meant:** go on to the next intention.
+
+The stock is advice, not orders. The reviewers don't know what you meant, and you do: you may set
+any note aside, all of them if you choose, when it goes against your true intent. Say why in a
+line, so the choice is yours and not an oversight.
