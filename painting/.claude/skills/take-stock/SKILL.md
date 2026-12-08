@@ -51,8 +51,15 @@ history, no tools, and not each other's answers. All of them take about 20 s and
 
 ```sh
 docker compose run --rm preview python3 tools/preview/render.py <painting.pal.json> out/stock/now.png
-python3 tools/take-stock/take_stock.py out/stock/now.png out/stock/now.stock.json
+python3 tools/take-stock/take_stock.py out/stock/now.png out/stock/now.stock.json --pal <painting.pal.json>
 ```
+
+With `--pal`, taking stock also reads how the painting is described, not only how it looks
+(`tools/take-stock/too_exact.py`, plain code). It says where an intention is written more like a
+machine than a hand: no freedom, one handling for every stroke, one brush size or opacity throughout,
+marks all the same length or turned the same way, strokes ruled straight or level, marks on whole
+millimetres or evenly spaced. Sometimes exact is meant (a crisp edge, a level horizon); otherwise
+vary it: freedom, pressure, start and end, several brush sizes, curves.
 
 ## Reading the stock, and what to do next
 
