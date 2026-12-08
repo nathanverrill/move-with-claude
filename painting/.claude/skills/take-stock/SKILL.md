@@ -31,20 +31,22 @@ look. A robot taking stock does the same: it completes the stroke in hand and li
 ## Ways of looking
 
 Taking stock is every way of looking below, all at once, each at the whole painting. `take_stock.py`
-reads this list: each line is a view, then what its reviewer is told about how it is shown. Add or
-remove a way here; its picture is made in `tools/take-stock/views.py`.
+reads this list: each line is a way of looking, the view it uses in brackets when that differs from
+its name, then what its reviewer is told. Add or remove a way here; its picture is made in
+`tools/take-stock/views.py`.
 
 - fresh:
 - tilt: It is shown turned 15 degrees.
 - blur: It is shown blurred.
 - flip: It is shown mirrored left to right.
 - far: It is shown small, as if from across a room.
+- slop (fresh): Decide whether it looks like AI made it: AI slop, generic and machine-made rather than painted by a hand. Begin your overall verdict with yes or no, then say why.
 
 Each reviewer gets its one view and a two-line prompt, and nothing else: no brief, no PAL, no
 history, no tools, and not each other's answers. All of them take about 20 s and $0.12 to $0.21 together (more for a busier painting).
 - **One view per reviewer, never a sheet of views:** a sheet lets one view explain away another.
 - **No intent, minimal steering:** a reviewer is told only how its view is shown, never what the
-  painting is meant to be or what to look for.
+  painting is meant to be. Only the slop look is given a question, because judging that is its job.
 - **Never pass your own critique in:** the reviewers are you looking away and back.
 
 ```sh
@@ -57,7 +59,9 @@ python3 tools/take-stock/take_stock.py out/stock/now.png out/stock/now.stock.jso
 Each reviewer's notes are mapped back onto the painting and grouped by place:
 - **seen in most views:** the strongest findings;
 - **discoveries,** seen only in a changed view: what the plain look missed;
-- **strengths:** what to protect.
+- **strengths:** what to protect;
+- **the slop verdict:** whether it looks AI-made, and why. Treat a yes like any other note: the
+  painting reads as generic or mechanical somewhere, and the notes say where.
 
 Then compare them with your intention and its check. The pause is not only for corrections: it is
 where the painting can change your mind.

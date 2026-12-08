@@ -37,18 +37,20 @@ TILT = 15.0                                   # degrees, counterclockwise, as th
 NEAR = 0.12                                   # notes this close (as a share of the painting) are one place
 SYSTEM = "You are looking at a painting."
 ASK = ("{shown}Look at this painting. Note what seems off and what works. For each note, say where it is "
-       "as x and y, shares of this image's width and height from its top left.")
-NOTES = {"type": "object", "required": ["notes"], "properties": {"notes": {"type": "array", "items": {
+       "as x and y, shares of this image's width and height from its top left. Then give your overall "
+       "verdict in a sentence.")
+NOTES = {"type": "object", "required": ["notes", "overall"], "properties": {"overall": {"type": "string"},
+                                                                         "notes": {"type": "array", "items": {
     "type": "object", "required": ["kind", "x", "y", "what"],
     "properties": {"kind": {"enum": ["issue", "strength"]}, "x": {"type": "number"}, "y": {"type": "number"},
                    "what": {"type": "string"}}}}}}
 
 
 def ways():
-    """The ways of looking, from the skill's list: {view: what its reviewer is told about how it is shown}."""
+    """The ways of looking, from the skill's list: {name: (the view it uses, what its reviewer is told)}."""
     text = WAYS.read_text().split("## Ways of looking", 1)[1].split("\n## ", 1)[0]
-    found = [re.match(r"- (\w+):(.*)", line) for line in text.splitlines()]
-    return {m[1]: (m[2].strip() + " ").lstrip() for m in found if m}
+    found = [re.match(r"- (\w+)(?: \((\w+)\))?:(.*)", line) for line in text.splitlines()]
+    return {m[1]: (m[2] or m[1], (m[3].strip() + " ").lstrip()) for m in found if m}
 
 
 def size(png):
@@ -66,9 +68,8 @@ def transform(painting, name):
 
 
 def look(view, shown, model):
-    """One fresh reviewer, one view. Returns its notes and what it cost."""
-    answer, usd = ask(view, ASK.format(shown=shown), NOTES, model)
-    return answer["notes"], usd
+    """One fresh reviewer, one view. Returns its answer (notes and an overall verdict) and what it cost."""
+    return ask(view, ASK.format(shown=shown), NOTES, model)
 
 
 def ask(png, text, schema, model):
@@ -100,14 +101,14 @@ def to_painting(name, x, y, painting_size, view_size):
     return x, y
 
 
-def view_and_look(painting, name, shown, model):
+def view_and_look(painting, name, how, shown, model):
     """Change how the painting is seen, look, and say where each note is on the painting."""
-    view = transform(painting, name)
-    notes, usd = look(view, shown, model)
-    for n in notes:
-        n["x"], n["y"] = (round(v, 3) for v in to_painting(name, n["x"], n["y"], size(painting), size(view)))
+    view = transform(painting, how)
+    answer, usd = look(view, shown, model)
+    for n in answer["notes"]:
+        n["x"], n["y"] = (round(v, 3) for v in to_painting(how, n["x"], n["y"], size(painting), size(view)))
         n["view"] = name
-    return notes, usd
+    return answer["notes"], answer["overall"], usd
 
 
 def group(notes):
@@ -133,10 +134,10 @@ def take_stock(painting, model="opus"):
     view's notes, and the notes grouped by place."""
     w = ways()
     with ThreadPoolExecutor(len(w)) as pool:      # all at once, none sees another's answer
-        answers = list(pool.map(lambda name: view_and_look(painting, name, w[name], model), w))
-    notes = [n for seen, _ in answers for n in seen]
-    return {"model": model, "views": list(w), "notes": notes, "groups": group(notes),
-            "cost_usd": round(sum(usd for _, usd in answers), 4)}
+        answers = list(pool.map(lambda name: view_and_look(painting, name, *w[name], model), w))
+    notes = [n for seen, _, _ in answers for n in seen]
+    return {"model": model, "views": list(w), "overall": {name: o for name, (_, o, _) in zip(w, answers)},
+            "notes": notes, "groups": group(notes), "cost_usd": round(sum(usd for _, _, usd in answers), 4)}
 
 
 if __name__ == "__main__":
@@ -150,6 +151,8 @@ if __name__ == "__main__":
     issues = [g for g in stock["groups"] if g["kind"] == "issue"]
     print(f"{len(stock['notes'])} notes from {len(stock['views'])} views; {len(issues)} places with issues, "
           f"{sum(g['discovery'] for g in issues)} found only in changed views; ${stock['cost_usd']:.2f}. {a.out}")
+    if "slop" in stock["overall"]:
+        print(f"  AI slop? {stock['overall']['slop']}")
     for g in issues:
         print(f"  ({g['x']:.2f}, {g['y']:.2f}) {'+'.join(g['views'])}{'  [discovery]' if g['discovery'] else ''}: "
               f"{g['notes'][0]['what']}")

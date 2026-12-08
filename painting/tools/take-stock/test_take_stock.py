@@ -38,9 +38,12 @@ class ViewsMapBack(unittest.TestCase):
         self.assertIn("went_wrong", found[1])
 
     def test_ways_of_looking_come_from_the_skill(self):
-        self.assertEqual(list(take_stock.ways()), ["fresh", "tilt", "blur", "flip", "far"])
-        self.assertEqual(take_stock.ways()["fresh"], "")
-        self.assertTrue(set(take_stock.ways()) <= set(views.VIEWS))
+        w = take_stock.ways()
+        self.assertEqual(list(w), ["fresh", "tilt", "blur", "flip", "far", "slop"])
+        self.assertEqual(w["fresh"], ("fresh", ""))
+        self.assertEqual(w["slop"][0], "fresh")
+        self.assertIn("AI", w["slop"][1])
+        self.assertTrue({how for how, _ in w.values()} <= set(views.VIEWS))
 
     def test_notes_group_by_place(self):
         notes = [{"view": "fresh", "kind": "issue", "what": "a", "x": 0.3, "y": 0.3},
