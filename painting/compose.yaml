@@ -1,11 +1,16 @@
 # Painting v2 stages, run from painting/: docker compose run --rm <stage> <args>
 services:
-  pal-check:   # check a PAL document: docker compose run --rm pal-check baseline/squirrel/squirrel.pal.json
-    build: tools/pal
+  schema-check:   # check a contract file: docker compose run --rm schema-check --schemafile contracts/pal/pal-1.schema.json <file>
+    build: tools/schema-check
     volumes: [".:/work"]
     working_dir: /work
 
-  preview:     # PAL -> PNG with Cairo: docker compose run --rm preview python3 tools/preview/render.py <in.pal.json> <out.png>
+  preview:        # PAL -> PNG with Cairo: docker compose run --rm preview python3 tools/preview/render.py <in.pal.json> <out.png>
     build: tools/preview
+    volumes: [".:/work"]
+    working_dir: /work
+
+  planner:        # PAL + studio -> toolpath: docker compose run --rm planner python tools/planner/plan.py <pal> <studio> <out>
+    image: python:3.13-slim
     volumes: [".:/work"]
     working_dir: /work

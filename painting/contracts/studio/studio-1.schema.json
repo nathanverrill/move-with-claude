@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nathanverrill/move-with-claude/painting/contracts/studio/studio-1.schema.json",
+  "title": "Studio, version 1: where the canvas and palette are",
+  "description": "Configuration, not art: the poses of the canvas and palette in the workspace frame (mm, z up). A pose gives its frame's origin, its x and y axes, and the normal of its surface pointing toward the painter, all in workspace coordinates. See contracts/toolpath/TOOLPATH.md.",
+  "type": "object",
+  "required": ["studio", "canvas", "palette"],
+  "additionalProperties": false,
+  "properties": {
+    "studio": { "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "canvas": { "$ref": "#/$defs/pose" },
+    "palette": {
+      "allOf": [{ "$ref": "#/$defs/pose" }],
+      "required": ["width", "height"],
+      "properties": {
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    }
+  },
+  "$defs": {
+    "vector": { "type": "array", "prefixItems": [{ "type": "number" }, { "type": "number" }, { "type": "number" }], "minItems": 3, "items": false },
+    "pose": {
+      "type": "object",
+      "required": ["origin", "x_axis", "y_axis", "normal"],
+      "properties": {
+        "origin": { "$ref": "#/$defs/vector", "description": "mm, workspace: the frame's (0, 0) point." },
+        "x_axis": { "$ref": "#/$defs/vector", "description": "unit vector, workspace: the frame's +x." },
+        "y_axis": { "$ref": "#/$defs/vector", "description": "unit vector, workspace: the frame's +y." },
+        "normal": { "$ref": "#/$defs/vector", "description": "unit vector, workspace: away from the surface, toward the painter; a point's z (height above the surface) is along it." },
+        "width": true,
+        "height": true
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -43,7 +43,7 @@ PAL describes **the intended painting**: what goes where, in which paint, with w
 ## Checking a document
 
 ```sh
-docker compose run --rm pal-check <file.pal.json>
+docker compose run --rm schema-check --schemafile contracts/pal/pal-1.schema.json <file.pal.json>
 ```
 
 `check-jsonschema` checks the structure. That every stroke's `paint` and `brush` exist is checked by the stage that reads the document.

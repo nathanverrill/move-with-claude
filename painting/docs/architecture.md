@@ -64,8 +64,7 @@ Every step is checked against it. The first v2 milestone is the same squirrel pa
 | 0. Skeleton: this document, the baseline, the rules | The baseline is self-contained: its generator writes the same plans without v1 code. |
 | 1. PAL: spec, schema, validation, v1 plans → PAL | The squirrel is fully described by PAL (6 passes, 4,560 strokes), and the schema accepts it. |
 | 2. Preview: PAL → PNG | The squirrel rendered from PAL alone; compared with `v1-render.png`; Claude can look again. |
-| 3. Viewer: Rerun | The squirrel builds up stroke by stroke on Rerun's timeline (play, speed, scrub), in the browser. |
-| 4. Planner: PAL + studio → toolpath | The brush-tip path with lifts and dips, in explicit frames, shown in Rerun. |
-| 5. Robot adapter: Franka Panda | The same toolpath on the Panda (MuJoCo, Menagerie, mink), with an execution result. |
-| 6. Swap the robot: UR5e | No change to PAL, the planner or the generators. |
-| 7. The loop and beyond | Claude's paint, look and correct loop over these stages; sharing; the Unitree G1 humanoid; a real robot through ROS 2. |
+| 3. Planner: PAL + studio → toolpath | Every PAL stroke painted in order; the path continuous across the canvas, palette and workspace frames; dips at each paint's own well. |
+| 4. Robot adapter: Franka Panda, shown in Rerun | The same toolpath on the Panda (MuJoCo, Menagerie, mink), with an execution result, played back on Rerun's timeline (play, speed, scrub) in the browser. |
+| 5. Swap the robot: UR5e | No change to PAL, the planner or the generators. |
+| 6. The loop and beyond | Claude's paint, look and correct loop over these stages; sharing; the Unitree G1 humanoid; a real robot through ROS 2. |
