@@ -4,3 +4,8 @@ services:
     build: tools/pal
     volumes: [".:/work"]
     working_dir: /work
+
+  preview:     # PAL -> PNG with Cairo: docker compose run --rm preview python3 tools/preview/render.py <in.pal.json> <out.png>
+    build: tools/preview
+    volumes: [".:/work"]
+    working_dir: /work

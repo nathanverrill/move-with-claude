@@ -16,8 +16,8 @@ That painting from v1 is the [baseline](baseline/squirrel/): every step of v2 is
 |---|---|
 | 0. Skeleton, baseline and rules | Done |
 | 1. PAL, the Painting Action Language: [spec](contracts/pal/PAL.md), schema, validation | Done: the squirrel in PAL, all 4,560 strokes |
-| 2. Preview: PAL → PNG | Next |
-| 3. Viewer: Rerun | |
+| 2. Preview: PAL → PNG with Cairo | Done: [v1 and v2 side by side](baseline/squirrel/v1-v2-side-by-side.jpg) |
+| 3. Viewer: Rerun | Next |
 | 4. Planner: PAL → toolpath | |
 | 5. Robot adapter: Franka Panda in MuJoCo | |
 | 6. Swap the robot: UR5e | |
