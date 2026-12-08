@@ -21,7 +21,7 @@ generators ──► PAL ──► realize ──► PAL ──┬──► prev
 |---|---|---|---|---|
 | **Generators** (the input) | a request | PAL | Claude, painter agents and skills, seeded scripts such as the squirrel's `generate.py` | `.claude/`, `baseline/` |
 | **Realize** | PAL with `freedom` | PAL: one painting of that intention | Python's standard library | `tools/realize/` |
-| **Preview** | PAL | PNG | Cairo (pycairo), from Debian | `tools/preview/` |
+| **Preview** | PAL | PNG | libmypaint (MyPaint's brush engine) and the mypaint-brushes collection, from Debian; pycairo for the PNG | `tools/preview/` |
 | **Planner** | PAL, studio | toolpath | Python's standard library | `tools/planner/` |
 | **Robot adapter: Franka Panda** | toolpath (with its studio), PAL (for colours) | execution result, Rerun recording | MuJoCo 4.1.0, the Panda from MuJoCo Menagerie (commit `526cc49`), mink 1.4.0, rerun-sdk 0.45.0 | `tools/robot-panda/` |
 | **Take stock** | a PNG of the painting (and a PAL, to find its completed intentions) | what fresh reviewers saw in each view; where to pause | Pillow; Claude Code (`claude -p`), one fresh call per view | `tools/take-stock/` |
@@ -152,7 +152,7 @@ Every stage is tested on it, and generated files (toolpaths, execution results, 
 |---|---|---|
 | 0. Skeleton, baseline, rules | Done | The baseline's generator writes the same plans without v1 code. |
 | 1. PAL | Done | The squirrel fully in PAL: 4,560 strokes matching v1's canvas state exactly. |
-| 2. Preview: PAL → PNG | Done | Claude can look again. 14.8/255 mean pixel difference from v1 (7.5 seen from across a room). |
+| 2. Preview: PAL → PNG | Done | Claude can look again, at real brush marks (MyPaint). 20.1/255 mean pixel difference from v1 (13.0 seen from across a room); see the baseline's README. |
 | 3. Planner: PAL + studio → toolpath | Done | Every stroke in PAL order; continuous across canvas, palette and workspace frames to 0.05 mm. |
 | 4. Robot adapter: Franka Panda, in Rerun | In progress | The toolpath on a physics-simulated Panda, recorded for Rerun, with an execution result. The first 2 minutes: every stroke touched, every dip reached, 1.5 mm mean error. |
 | 5. Swap the robot: UR5e | | No change to PAL, the planner or the generators. |
@@ -182,7 +182,7 @@ Every stage is tested on it, and generated files (toolpaths, execution results, 
 
     The rigid brush's mean error is unchanged, at 1.52 mm.
 - **The web viewer is heavy.** Rerun's browser viewer struggles with a recording of the whole painting (92 MB). Two minutes (10 MB) loads; Rerun's native viewer would handle more.
-- **The preview's dry brush** looks mechanical (dashes with square ends).
+- **The preview has no canvas texture,** so a dry stroke cannot skip over the grain as real dry brush does, and a flat soft brush and a filbert paint alike.
 
 ## Where it happens: the environment
 

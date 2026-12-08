@@ -74,7 +74,8 @@
       "required": ["shape", "size"],
       "additionalProperties": false,
       "properties": {
-        "shape": { "enum": ["round", "flat"] },
+        "shape": { "description": "round and flat since 1.0; filbert, rigger, mop and knife (a painting knife) since PAL 1.4.", "enum": ["round", "flat", "filbert", "rigger", "mop", "knife"] },
+        "bristle": { "description": "PAL 1.4: soft (sable, synthetic) or stiff (hog). Without it, whatever suits the shape.", "enum": ["soft", "stiff"] },
         "size": { "description": "Width of the mark it makes, in mm.", "type": "number", "exclusiveMinimum": 0, "maximum": 300 }
       }
     },
@@ -101,6 +102,9 @@
         "brush": { "description": "A key of brushes.", "type": "string" },
         "opacity": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 1 },
         "technique": { "enum": ["normal", "dry", "glaze"], "default": "normal" },
+        "pressure": { "description": "PAL 1.4: how hard the brush is pressed: light, medium or heavy. Default medium.", "enum": ["light", "medium", "heavy"] },
+        "start": { "description": "PAL 1.4: touch (land while already moving, a thin start) or press (press down, then move: a full start). Default touch.", "enum": ["touch", "press"] },
+        "end": { "description": "PAL 1.4: lift (lift off at the end) or taper (ease off while still moving, a thin end). Default lift.", "enum": ["lift", "taper"] },
         "path": { "description": "stroke: the line the brush follows, through these points.", "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/point" } },
         "at": { "description": "dab: one short touch here.", "$ref": "#/$defs/point" },
         "angle": { "description": "dab (PAL 1.1): the direction of the touch in degrees; 0 points along +x, 90 along +y (down the canvas). Default 0.", "type": "number", "default": 0 },

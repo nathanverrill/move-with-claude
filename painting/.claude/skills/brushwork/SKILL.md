@@ -289,22 +289,30 @@ mistakes.**
     the layer below.
   - Soften an edge with a couple of passes of a damp brush.
 
-## Choosing strokes for PAL
+## Writing strokes in PAL
 
-PAL has three kinds of mark and three techniques. Map them like this:
+PAL (1.4) says each stroke the way this skill describes it. Choose them as a painter would, and the
+preview paints them with real brushes, so the choice shows.
 
-- **`type: stroke`:** flat stroke, chisel line, tapered line, rigger
-  line, comma or S. The brush's `shape` and `size` say which; the path
-  says where.
-- **`type: dab`:** dab, stipple or broken colour; `angle` is the
-  touch's direction.
-- **`type: fill`:** an area laid in with overlapping flat strokes.
-- **`technique: normal`:** a loaded, pulled stroke.
-- **`technique: dry`:** dry brush or scumble.
-- **`technique: glaze`:** a glaze.
-- **`opacity`:** how much the mark should hide. It is reached with load
-  and coats, not by pressing harder.
+**The brush:** `shape` and `size` (the width of its mark at medium pressure), and its `bristle`.
+- `round`: lines, tapered lines, dabs; `flat`: broad strokes, chisel edges, laying in; `filbert`:
+  soft-edged shapes, blending; `rigger`: long thin lines (twigs, rigging, grass); `mop`: soft washes;
+  `knife`: a painting knife, for flat scraped planes and impasto.
+- `bristle`: `stiff` (hog) for oil, texture, scumble and broken edges; `soft` (sable, synthetic) for
+  smooth marks, glazes and fine lines. Leave it out for what suits the shape.
 
-PAL does not yet say pressure, angle along a stroke, start and stop
-shape, or load. Until it does, choose the brush and technique so the
-default stroke above is the one you mean.
+**The stroke:** what kind of mark, and how the brush is handled.
+- `type`: `stroke` (a path), `dab` (one short touch, with its `angle`) or `fill` (an area laid in
+  with overlapping strokes of the brush).
+- `pressure`: `light` (a thin mark, the toe), `medium`, or `heavy` (a wide mark, the belly).
+- `start`: `touch` (land while already moving: a thin start) or `press` (press down, then pull: a
+  full, blunt start).
+- `end`: `lift` (lift off at the end) or `taper` (ease off while still moving: a thin, pointed end).
+  A tapered line is `start: touch, end: taper`; a comma is `start: press, end: taper, pressure: heavy`.
+- `technique`: `normal` (a loaded, pulled stroke), `dry` (a light drag of a nearly empty brush that
+  breaks up: dry brush, scumble) or `glaze` (the same brush with thinned paint: a transparent veil).
+- `opacity`: how much the finished mark should hide. It is reached with load and coats, not by
+  pressing harder.
+
+PAL does not yet say the angle of the brush to the canvas or how fast it moves. Choose the brush,
+pressure and ends so the mark is the one you mean.

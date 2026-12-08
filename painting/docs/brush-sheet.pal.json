@@ -1,0 +1,369 @@
+{
+ "pal": "1.4",
+ "title": "Brushes and handling",
+ "canvas": {
+  "width": 450,
+  "height": 445,
+  "ground": "#f2e5c5"
+ },
+ "paints": {
+  "ink": {
+   "color": "#7a3b1e"
+  }
+ },
+ "brushes": {
+  "round-soft-8": {
+   "shape": "round",
+   "size": 8,
+   "bristle": "soft"
+  },
+  "round-stiff-8": {
+   "shape": "round",
+   "size": 8,
+   "bristle": "stiff"
+  },
+  "flat-soft-10": {
+   "shape": "flat",
+   "size": 10,
+   "bristle": "soft"
+  },
+  "flat-stiff-10": {
+   "shape": "flat",
+   "size": 10,
+   "bristle": "stiff"
+  },
+  "filbert-10": {
+   "shape": "filbert",
+   "size": 10
+  },
+  "rigger-3": {
+   "shape": "rigger",
+   "size": 3
+  },
+  "mop-16": {
+   "shape": "mop",
+   "size": 16
+  },
+  "knife-10": {
+   "shape": "knife",
+   "size": 10
+  }
+ },
+ "passes": [
+  {
+   "id": "p1",
+   "name": "the sheet",
+   "strokes": [
+    {
+     "id": "s1",
+     "type": "stroke",
+     "paint": "ink",
+     "brush": "round-soft-8",
+     "path": [
+      [
+       150,
+       25
+      ],
+      [
+       290,
+       19
+      ],
+      [
+       430,
+       29
+      ]
+     ]
+    },
+    {
+     "id": "s2",
+     "type": "stroke",
+     "paint": "ink",
+     "brush": "round-stiff-8",
+     "path": [
+      [
+       150,
+       53
+      ],
+      [
+       290,
+       47
+      ],
+      [
+       430,
+       57
+      ]
+     ]
+    },
+    {
+     "id": "s3",
+     "type": "stroke",
+     "paint": "ink",
+     "brush": "flat-soft-10",
+     "path": [
+      [
+       150,
+       81
+      ],
+      [
+       290,
+       75
+      ],
+      [
+       430,
+       85
+      ]
+     ]
+    },
+    {
+     "id": "s4",
+     "type": "stroke",
+     "paint": "ink",
+     "brush": "flat-stiff-10",
+     "path": [
+      [
+       150,
+       109
+      ],
+      [
+       290,
+       103
+      ],
+      [
+       430,
+       113
+      ]
+     ]
+    },
+    {
+     "id": "s5",
+     "type": "stroke",
+     "paint": "ink",
+     "brush": "filbert-10",
+     "path": [
+      [
+       150,
+       137
+      ],
+      [
+       290,
+       131
+      ],
+      [
+       430,
+       141
+      ]
+     ]
+    },
+    {
+     "id": "s6",
+     "type": "stroke",
+     "paint": "ink",
+     "brush": "rigger-3",
+     "path": [
+      [
+       150,
+       165
+      ],
+      [
+       290,
+       159
+      ],
+      [
+       430,
+       169
+      ]
+     ]
+    },
+    {
+     "id": "s7",
+     "type": "stroke",
+     "paint": "ink",
+     "brush": "mop-16",
+     "path": [
+      [
+       150,
+       193
+      ],
+      [
+       290,
+       187
+      ],
+      [
+       430,
+       197
+      ]
+     ]
+    },
+    {
+     "id": "s8",
+     "type": "stroke",
+     "paint": "ink",
+     "brush": "knife-10",
+     "path": [
+      [
+       150,
+       221
+      ],
+      [
+       290,
+       215
+      ],
+      [
+       430,
+       225
+      ]
+     ]
+    },
+    {
+     "id": "s9",
+     "type": "stroke",
+     "paint": "ink",
+     "brush": "round-soft-8",
+     "path": [
+      [
+       150,
+       249
+      ],
+      [
+       290,
+       243
+      ],
+      [
+       430,
+       253
+      ]
+     ],
+     "pressure": "light"
+    },
+    {
+     "id": "s10",
+     "type": "stroke",
+     "paint": "ink",
+     "brush": "round-soft-8",
+     "path": [
+      [
+       150,
+       277
+      ],
+      [
+       290,
+       271
+      ],
+      [
+       430,
+       281
+      ]
+     ],
+     "pressure": "heavy"
+    },
+    {
+     "id": "s11",
+     "type": "stroke",
+     "paint": "ink",
+     "brush": "round-soft-8",
+     "path": [
+      [
+       150,
+       305
+      ],
+      [
+       290,
+       299
+      ],
+      [
+       430,
+       309
+      ]
+     ],
+     "start": "press"
+    },
+    {
+     "id": "s12",
+     "type": "stroke",
+     "paint": "ink",
+     "brush": "round-soft-8",
+     "path": [
+      [
+       150,
+       333
+      ],
+      [
+       290,
+       327
+      ],
+      [
+       430,
+       337
+      ]
+     ],
+     "end": "taper"
+    },
+    {
+     "id": "s13",
+     "type": "stroke",
+     "paint": "ink",
+     "brush": "round-soft-8",
+     "path": [
+      [
+       150,
+       361
+      ],
+      [
+       290,
+       355
+      ],
+      [
+       430,
+       365
+      ]
+     ],
+     "start": "press",
+     "end": "taper",
+     "pressure": "heavy"
+    },
+    {
+     "id": "s14",
+     "type": "stroke",
+     "paint": "ink",
+     "brush": "round-soft-8",
+     "path": [
+      [
+       150,
+       389
+      ],
+      [
+       290,
+       383
+      ],
+      [
+       430,
+       393
+      ]
+     ],
+     "technique": "dry"
+    },
+    {
+     "id": "s15",
+     "type": "stroke",
+     "paint": "ink",
+     "brush": "round-soft-8",
+     "path": [
+      [
+       150,
+       417
+      ],
+      [
+       290,
+       411
+      ],
+      [
+       430,
+       421
+      ]
+     ],
+     "technique": "glaze"
+    }
+   ]
+  }
+ ]
+}

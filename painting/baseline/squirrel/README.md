@@ -12,7 +12,7 @@ The regression case for painting v2. It is the v1 painting (tag `v1-poc`) exactl
 | `touches.py` | The helpers it imports, copied from v1 (`painter/generate.py`) so it runs on its own. |
 | `plans/p1`-`p6` | The six passes in v1's stroke-plan format: 4,560 strokes. `p5`, the squirrel, was written by hand (restored from v1's canvas state); `p5-first-try` is the generator's undone first squirrel, not part of the painting. |
 | `squirrel.pal.json` | The same painting in PAL (step 1): written by `tools/pal/v1_to_pal.py`, checked with `docker compose run --rm schema-check --schemafile contracts/pal/pal-1.schema.json baseline/squirrel/squirrel.pal.json`, and matching v1's own canvas state stroke for stroke. |
-| `v2-preview.png` | The same painting rendered from `squirrel.pal.json` by the preview stage (step 2, Cairo). |
+| `v2-preview.png` | The same painting rendered from `squirrel.pal.json` by the preview stage (step 2, MyPaint's brushes). |
 | `v1-v2-side-by-side.jpg` | v1's render (left) beside v2's preview (right). |
 | `v1-render.png` | v1's canvas as Claude saw it with `look`: 1500 x 1125 px for 600 x 450 mm. |
 | `v1-render.jpg` | The same, as shown in the READMEs. |
@@ -31,24 +31,17 @@ This is what a deterministic contract check adds over looking at a picture: it f
 
 ## v1 and v2 compared (step 2)
 
-![v1's render on the left, v2's Cairo preview on the right](v1-v2-side-by-side.jpg)
+![v1's render on the left, v2's preview painted with MyPaint's brushes on the right](v1-v2-side-by-side.jpg)
 
-**The contract is equivalent.** The preview draws all 4,560 strokes in order, each with its own paint, opacity, brush width and brush end, as its test checks stroke by stroke.
+**The contract is equivalent.** The preview paints all 4,560 strokes in order, each with its own paint, opacity, brush and handling, as its test checks.
 
-**The look is close, not identical, because the renderers differ.** Two changes (Tier 1) brought it from a mean difference per pixel of 22.1 to **14.8** of 255 at full size, and from 14.5 to **7.5** at 40 x 30 pixels, the painting seen from across a room. The mean colour is now 146, 143, 129 against v1's 145, 144, 134. The two changes:
+**The look differs because the brushes differ.** The preview paints with libmypaint, MyPaint's brush engine: real round, flat, rigger and bristle brushes with pressure, tapered ends, bristle texture and wet paint that mixes. v1 drew each stroke as many thin, semi-transparent bristles. The mean difference per pixel is **20.1** of 255 at full size and **13.0** at 40 x 30 pixels, the painting seen from across a room; the mean colour is 146, 137, 118 against v1's 145, 144, 134. (The earlier Cairo preview, with square stroke ends, measured 14.8 and 7.5: closer in numbers, further from paint, as the zipper of dashes on its trunk showed.)
 
-- **Fills: a v1 compatibility rule in the converter.** v1 painted a wash as rows of strokes about half a brush apart, so every point got about two coats of its opacity. PAL's opacity is the coverage the finished mark should achieve, so the converter writes a v1 wash at opacity a as a fill at 1 - (1 - a)^2. This rule assumes two uniform coats, as v1's renderer laid them. It is not a model of real paint, pigment or brush pressure, and lives only in `tools/pal/v1_to_pal.py`.
-- **Square stroke ends: a choice of the Cairo renderer,** closer to v1's tapered strokes than round ends. PAL says nothing about stroke ends.
+- **Fills: a v1 compatibility rule in the converter.** v1 painted a wash as rows of strokes about half a brush apart, so every point got about two coats of its opacity. PAL's opacity is the coverage the finished mark should achieve, so the converter writes a v1 wash at opacity a as a fill at 1 - (1 - a)^2. This rule assumes two uniform coats, as v1's renderer laid them. It is not a model of real paint, pigment or brush pressure, and lives only in `tools/pal/v1_to_pal.py`. The preview lays a fill in rows, about two coats, each reaching half of it.
+- **The squirrel predates PAL 1.4,** so its brushes have no bristle and its strokes no pressure, start or end: each is painted with the defaults (a soft brush, medium pressure, a touch start and a lift).
+- **Marks are fuller and bolder** than v1's see-through bristles, and the preview has no canvas texture yet, so a dry stroke cannot skip over the grain as real dry brush does.
 
-What remains is brushwork that v1's hand-written brush had and Cairo does not:
-
-- **Bristles:** v1 drew each stroke as many semi-transparent bristles with varied shade; Cairo draws one solid line.
-- **Taper, paint load and ragged ends:** v1's strokes narrowed, faded along their length and ended unevenly.
-- **Soft fills:** v1's fills had wavy, streaky rows; Cairo's are flat rectangles with hard edges.
-- **Dry brush:** shown as a dashed line. With square ends it now looks mechanical, like the marks on a ruler (the trunk's lit side, the branch, the tail's rim).
-- **Dabs:** v1's renderer turned each dab at a random angle. Direction is an artistic choice, so PAL 1.1 gives dabs an optional `angle`; the squirrel's two dabs have none, so they are horizontal.
-
-None of this changes what the painting is. v1 is not ground truth either: it was an earlier software approximation of paint. Once a robot paints, what it actually puts on the canvas becomes the reference. If a more painterly preview matters for judging work, MyPaint's brush engine is the candidate to evaluate.
+None of this changes what the painting is. v1 is not ground truth either: it was an earlier software approximation of paint. Once a robot paints, what it actually puts on the canvas becomes the reference. 
 
 ## On the Panda (step 4)
 

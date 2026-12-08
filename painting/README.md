@@ -67,7 +67,7 @@ docker compose run --rm preview python3 tools/take-stock/when.py $B/squirrel.pal
 |---|---|
 | 0. Skeleton, baseline and rules | Done |
 | 1. [PAL](contracts/pal/PAL.md), the Painting Action Language | Done: the squirrel in PAL, all 4,560 strokes |
-| 2. Preview: PAL → PNG with Cairo | Done: [v1 and v2 side by side](baseline/squirrel/v1-v2-side-by-side.jpg) |
+| 2. Preview: PAL → PNG with MyPaint's brushes | Done: [v1 and v2 side by side](baseline/squirrel/v1-v2-side-by-side.jpg) |
 | 3. Planner: PAL + studio → [toolpath](contracts/toolpath/TOOLPATH.md) | Done: continuous across canvas, palette and workspace frames |
 | 4. Robot adapter: Franka Panda in MuJoCo, shown in Rerun | In progress: the first 2 minutes paint cleanly (1.5 mm mean error); long runs drift |
 | 5. Swap the robot: UR5e | |
