@@ -1,0 +1,53 @@
+# PAL: the Painting Action Language, version 1
+
+PAL describes **the intended painting**: what goes where, in which paint, with which brush, in which order. It does not describe how anything moves. It has no robot, joint, simulator, viewer, timing or palette position in it, so the same painting can be previewed, planned and painted by any embodiment. The schema is [`pal-1.schema.json`](pal-1.schema.json).
+
+## Frame and units
+
+- Millimetres.
+- The **canvas frame**: the origin is the top-left corner of the painted surface, x points right, y points down, and the surface is z = 0. Points may lie a little outside the canvas, as a brush may run off an edge.
+- Colours are sRGB, written `#rrggbb` in lower case.
+
+## A document
+
+```json
+{
+  "pal": "1.0",
+  "title": "Squirrel in an autumn tree, morning (after Monet)",
+  "canvas": { "width": 600, "height": 450, "ground": "#f2e5c5" },
+  "paints": {
+    "cerulean/titanium-white:0.65": { "color": "#b4cfdd", "recipe": [{ "pigment": "cerulean", "parts": 0.35 }, { "pigment": "titanium-white", "parts": 0.65 }] }
+  },
+  "brushes": { "flat-70": { "shape": "flat", "size": 70 } },
+  "passes": [
+    { "id": "p1", "name": "morning air and distant woods", "strokes": [
+      { "id": "p1.1", "type": "fill", "paint": "cerulean/titanium-white:0.65", "brush": "flat-70", "opacity": 0.9,
+        "area": { "x": 0, "y": 0, "width": 600, "height": 240 } }
+    ] }
+  ]
+}
+```
+
+| Part | Meaning |
+|---|---|
+| `pal` | The version, `1.minor`. A reader refuses a major version it does not know. |
+| `canvas` | Size in mm, and `ground`: the primed surface's colour before any paint. |
+| `paints` | Every paint used, by ID: its `color`, and optionally a `recipe` of pigments in parts. The recipe lets a physical palette be mixed; the colour is what it should look like. |
+| `brushes` | Every brush used, by ID: `shape` (`round` or `flat`) and `size`, the width of its mark in mm. |
+| `passes` | In painting order. A pass has an `id`, an optional `name`, and its `strokes` in order. |
+| a stroke | `id` (unique; carried through every later stage), `type`, `paint` and `brush` (IDs), `opacity` (0-1, default 1), `technique` (`normal`, `dry` broken and scumbled, or `glaze` a thin veil; default `normal`). |
+| `type: stroke` | `path`: the line the brush follows, through two or more points; it curves smoothly through three or more. |
+| `type: dab` | `at`: one short touch at a point. |
+| `type: fill` | `area`: cover a rectangle `{x, y, width, height}`, as a painter lays in a ground or a wash. How it is covered is up to whoever paints it. |
+
+## Checking a document
+
+```sh
+docker compose run --rm pal-check <file.pal.json>
+```
+
+`check-jsonschema` checks the structure. That every stroke's `paint` and `brush` exist is checked by the stage that reads the document.
+
+## Versions
+
+A new optional field is a minor version (`1.1`). Anything that would change how an existing document is read is a new major version, with a new schema file (`pal-2.schema.json`).

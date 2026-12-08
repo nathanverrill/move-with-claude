@@ -15,7 +15,7 @@ That painting from v1 is the [baseline](baseline/squirrel/): every step of v2 is
 | Step | Status |
 |---|---|
 | 0. Skeleton, baseline and rules | Done |
-| 1. PAL, the Painting Action Language: spec, schema, validation | In progress |
+| 1. PAL, the Painting Action Language: [spec](contracts/pal/PAL.md), schema, validation | Done: the squirrel in PAL, all 4,560 strokes |
 | 2. Preview: PAL → PNG | Next |
 | 3. Viewer: Rerun | |
 | 4. Planner: PAL → toolpath | |

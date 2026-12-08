@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nathanverrill/move-with-claude/painting/contracts/pal/pal-1.schema.json",
+  "title": "PAL, the Painting Action Language, version 1",
+  "description": "The intended painting, in millimetres on the canvas frame (origin top-left of the painted surface, x right, y down). No robots, simulators, viewers or timing. See PAL.md.",
+  "type": "object",
+  "required": ["pal", "canvas", "paints", "brushes", "passes"],
+  "additionalProperties": false,
+  "properties": {
+    "pal": { "description": "The PAL version: 1.minor.", "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "title": { "type": "string" },
+    "canvas": {
+      "type": "object",
+      "required": ["width", "height", "ground"],
+      "additionalProperties": false,
+      "properties": {
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0 },
+        "ground": { "$ref": "#/$defs/color", "description": "The colour of the primed surface before any paint." }
+      }
+    },
+    "paints": {
+      "description": "Every paint the painting uses, by ID.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/paint" }
+    },
+    "brushes": {
+      "description": "Every brush the painting uses, by ID.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/brush" }
+    },
+    "passes": {
+      "description": "Passes in painting order; each is painted after the one before.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/pass" }
+    }
+  },
+  "$defs": {
+    "color": { "description": "sRGB, as #rrggbb in lower case.", "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+    "point": {
+      "description": "[x, y] in mm on the canvas frame. May lie a little outside the canvas, as a brush may run off an edge.",
+      "type": "array",
+      "prefixItems": [{ "type": "number" }, { "type": "number" }],
+      "minItems": 2,
+      "items": false
+    },
+    "paint": {
+      "type": "object",
+      "required": ["color"],
+      "additionalProperties": false,
+      "properties": {
+        "color": { "$ref": "#/$defs/color" },
+        "recipe": {
+          "description": "Optional: the pigments mixed to make it, in parts.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["pigment", "parts"],
+            "additionalProperties": false,
+            "properties": {
+              "pigment": { "type": "string" },
+              "parts": { "type": "number", "exclusiveMinimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "brush": {
+      "type": "object",
+      "required": ["shape", "size"],
+      "additionalProperties": false,
+      "properties": {
+        "shape": { "enum": ["round", "flat"] },
+        "size": { "description": "Width of the mark it makes, in mm.", "type": "number", "exclusiveMinimum": 0, "maximum": 300 }
+      }
+    },
+    "pass": {
+      "type": "object",
+      "required": ["id", "strokes"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "strokes": { "type": "array", "items": { "$ref": "#/$defs/stroke" } }
+      }
+    },
+    "stroke": {
+      "type": "object",
+      "required": ["id", "type", "paint", "brush"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "description": "Unique in the painting; carried through every later stage.", "type": "string" },
+        "type": { "enum": ["stroke", "dab", "fill"] },
+        "paint": { "description": "A key of paints.", "type": "string" },
+        "brush": { "description": "A key of brushes.", "type": "string" },
+        "opacity": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 1 },
+        "technique": { "enum": ["normal", "dry", "glaze"], "default": "normal" },
+        "path": { "description": "stroke: the line the brush follows, through these points.", "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/point" } },
+        "at": { "description": "dab: one short touch here.", "$ref": "#/$defs/point" },
+        "area": {
+          "description": "fill: cover this rectangle.",
+          "type": "object",
+          "required": ["x", "y", "width", "height"],
+          "additionalProperties": false,
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" },
+            "width": { "type": "number", "exclusiveMinimum": 0 },
+            "height": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "stroke" } } }, "then": { "required": ["path"], "properties": { "at": false, "area": false } } },
+        { "if": { "properties": { "type": { "const": "dab" } } }, "then": { "required": ["at"], "properties": { "path": false, "area": false } } },
+        { "if": { "properties": { "type": { "const": "fill" } } }, "then": { "required": ["area"], "properties": { "path": false, "at": false } } }
+      ]
+    }
+  }
+}

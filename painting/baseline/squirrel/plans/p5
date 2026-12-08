@@ -1,26 +1,32 @@
 # the squirrel
-brush burnt-sienna/cadmium-orange:0.4 9 0.9 round
-stroke 270 238 292 222 300 196 292 172 276 168
-brush cadmium-orange/burnt-sienna:0.4 7 0.85 dry
-stroke 272 234 288 216 294 192 286 176 276 172
-brush burnt-sienna/cadmium-orange:0.3 13 0.95 round
-stroke 258 238 256 218 250 202
-brush burnt-sienna/cadmium-orange:0.35 9 0.95 round
-stroke 248 196 238 190 230 192
-brush burnt-sienna 3 0.95 round
-stroke 239 186 238 178
-stroke 245 186 246 178
-brush naples-yellow/titanium-white:0.3 4 0.85 round
-stroke 251 228 249 214 246 204
-brush cadmium-yellow/cadmium-orange:0.4 2.5 0.8 dry
-stroke 252 206 246 200 238 196
-stroke 284 180 296 196 292 220
-brush violet/burnt-sienna:0.35 4 0.7 round
-stroke 264 238 266 224 262 210
-stroke 276 236 268 238 258 240
-brush prussian-blue/alizarin:0.4 1.8 1 round
-dab 235 190
-brush cadmium-orange/burnt-sienna:0.4 3 0.9 round
-stroke 248 222 242 214 238 210
-brush yellow-ochre/burnt-sienna:0.3 4 0.95 round
-dab 236 210
+brush burnt-sienna/cadmium-orange:0.35 22 0.95 round
+stroke 270 242 292 222 302 196 300 172 288 156 274 156
+brush cadmium-orange/burnt-sienna:0.45 9 0.8 dry
+stroke 266 238 286 220 296 196 294 174 284 162 274 160
+stroke 278 244 300 226 310 200 308 176 296 160
+brush burnt-sienna/cadmium-orange:0.3 26 1 round
+stroke 262 240 260 226 256 212
+brush burnt-sienna/cadmium-orange:0.35 18 1 round
+stroke 256 216 252 204 248 196
+brush burnt-sienna/cadmium-orange:0.35 15 1 round
+stroke 252 190 242 187 231 189
+brush burnt-sienna 5 1 round
+stroke 247 184 249 172
+stroke 240 184 239 174
+brush naples-yellow/titanium-white:0.3 7 0.9 round
+stroke 248 226 246 212 243 202
+brush cadmium-yellow/cadmium-orange:0.35 4 0.85 dry
+stroke 258 232 252 214 246 198 238 182 230 184
+stroke 290 160 300 172 302 194 294 216
+brush violet/burnt-sienna:0.3 10 0.6 glaze
+stroke 274 240 270 224 264 210
+stroke 306 182 304 204 292 226
+brush violet/cobalt-blue:0.3 8 0.7 round
+stroke 284 247 266 248 246 246
+brush cadmium-orange/burnt-sienna:0.5 5 1 round
+stroke 248 208 240 205
+stroke 252 242 240 244
+brush yellow-ochre/burnt-sienna:0.35 6 1 round
+dab 235 204
+brush prussian-blue/alizarin:0.4 3 1 round
+dab 237 186

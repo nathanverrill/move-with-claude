@@ -1,0 +1,6 @@
+# Painting v2 stages, run from painting/: docker compose run --rm <stage> <args>
+services:
+  pal-check:   # check a PAL document: docker compose run --rm pal-check baseline/squirrel/squirrel.pal.json
+    build: tools/pal
+    volumes: [".:/work"]
+    working_dir: /work
