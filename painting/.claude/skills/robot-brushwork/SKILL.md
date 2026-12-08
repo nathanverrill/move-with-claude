@@ -134,9 +134,10 @@ What `tools/planner/plan.py` and `tools/robot-panda/run.py` do now,
 against the values above:
 
 - **Touch-down:**
-  - Now: the planner drops straight down the normal to z = 0, at travel
-    speed (400 mm/s).
-  - The values say: approach to 5 mm, then ramp in while moving.
+  - Now: the planner comes down at travel speed to 5 mm above the surface,
+    then at 20 mm/s. With the spring brush, this cut force peaks from 4.1
+    to 0.3 N and the mean error from 2.4 to 1.3 mm.
+  - Still to try: ramping in while already moving along the stroke.
 - **Press depth:**
   - Now: none. The toolpath's canvas z is height above the surface,
     and paint segments are z = 0, "touching" within 1 mm.

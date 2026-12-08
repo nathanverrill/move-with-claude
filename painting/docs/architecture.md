@@ -85,9 +85,45 @@ On the finished squirrel, five reviewers took 17 s and cost $0.12. They agreed o
 squirrel and the mechanical dashes on the trunk. The blurred view alone found that the flat
 shoreline and the upright trunk cut the picture into stiff, equal blocks.
 
-The next measurement:
-- **Do these pauses help?** Correct the problems found at `when.py`'s pauses, and compare the
-  result with pauses at fixed intervals or at random, using a judge who sees neither.
+**Do `when.py`'s pauses beat fixed or random ones?** `compare_pauses.py` tests this on the squirrel.
+- **The setup:** three schedules of 6 pauses each (`when.py`'s, evenly spaced, and random). Stock is
+  taken twice at each pause, because reviewers vary from run to run.
+- **What it measures:** the squirrel is a fixed script, so nothing is corrected at a pause. Instead
+  it measures what a pause is for, which is catching problems early.
+- **The judge:** a separate reviewer sees only the finished painting and never knows the schedule.
+  For each issue found at a pause, it says whether the issue is still there at the end.
+- **What is counted:**
+  - *Persistent:* the issue is still there at the end, so it was worth catching.
+  - *Passing:* later painting resolved it, so the look was wasted.
+  - *Head start:* for each persistent place, counted at its first sighting, the share of the
+    painting still to come; summed for the schedule.
+
+Results, summed over both runs ($5.80 in all):
+
+| Schedule | Issues found | Persistent | Places | Passing | Head start |
+|---|---|---|---|---|---|
+| `when.py` | 136 | 102 (75%) | 20, 21 | 34 | 11.8, 13.5 |
+| Fixed intervals | 150 | 105 (70%) | 21, 21 | 45 | 11.3, 12.7 |
+| Random | 122 | 63 (52%) | 18, 17 | 59 | 9.7, 9.5 |
+
+- **`when.py` and fixed intervals tie.** They catch the same number of real problems as early as each
+  other; the gaps are within run-to-run noise. `when.py` wastes fewer looks. Random is clearly worse.
+- **This is not yet a strong test.** The squirrel's passes are fairly even in size, so fixed
+  intervals land near the ends of passes anyway, and there is only one random seed.
+- **When the look happens matters more than the schedule's logic.** Looks in the first 900 strokes
+  (still inside the block-in) found mostly passing issues: 0 to 56% of each look's issues were still
+  there at the end. Looks after the first pass ended (about 1,500 strokes) found mostly persistent
+  ones: 42 to 100%, usually 60 to 85%. Random lost because it put three of its six looks in the first
+  900 strokes.
+- **Two of `when.py`'s pauses were poor:**
+  - Its pause at stroke 300, during the block-in, was low value.
+  - Its pause at stroke 1506, ten strokes after the pause at 1496, saw the same places again.
+
+The next steps:
+- **Change `when.py`:** no pause before the first pass is done, and no pause soon after another.
+- **Test on paintings that are less even:** a Claude-painted Monet, where the passes differ in size.
+- **Correct the problems** found at each pause and judge the result, rather than only counting
+  issues.
 - **Which views earn their place?** Count which views find problems the others miss.
 
 The skill `take-stock` tells painters how to use it.
@@ -129,7 +165,14 @@ Every stage is tested on it, and generated files (toolpaths, execution results, 
   - **S = 20 is steady**, with forces inside the estimated 0.05 to 0.5 N.
   - **At S = 50 the arm itself starts to yield to the push,** so the bend falls short of the 2 mm press.
   - **Error along the surface is 2.4 mm,** against 1.5 mm for the rigid brush.
-  - **Rare peaks up to 4 N** (as a real brush feels it), probably from the planner's straight-down touch-down at 400 mm/s.
+  - **Peaks up to 4 N** (as a real brush feels it) came from the planner's straight-down touch-down at 400 mm/s. The planner now slows to 20 mm/s for the last 5 mm. On the same 24 strokes at S = 20:
+
+    | Touch-down | Force max | Contact kept | Error, mean | Error, max | Failures |
+    |---|---|---|---|---|---|
+    | plunge at 400 mm/s | 4.11 N | 97% | 2.4 mm | 113.5 mm | 14 |
+    | last 5 mm at 20 mm/s | 0.30 N | 99% | 1.3 mm | 23.1 mm | 6 |
+
+    The rigid brush's mean error is unchanged, at 1.52 mm.
 - **The web viewer is heavy.** Rerun's browser viewer struggles with a recording of the whole painting (92 MB). Two minutes (10 MB) loads; Rerun's native viewer would handle more.
 - **The preview's dry brush** looks mechanical (dashes with square ends).
 

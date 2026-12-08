@@ -6,6 +6,8 @@ This planner's choices, which are not part of PAL or the toolpath contract (an a
 rely on them):
 - PAL's order is kept exactly: the order paint goes on is an artistic choice.
 - Between strokes the brush lifts LIFT mm and travels at TRAVEL mm/s; it paints at PAINT mm/s.
+- It comes down fast to APPROACH mm above the surface, then slowly (TOUCH mm/s) for the last
+  APPROACH mm, so the brush lands gently instead of plunging (robot-brushwork: a plunge splays it).
 - It dips whenever the paint or brush changes, in that paint's well.
 - A stroke follows PAL's smooth curve through its points (Catmull-Rom, sampled every STEP mm);
   a dab is a touch 0.9 brush widths long along its angle; a fill is covered in rows half a brush
@@ -18,6 +20,7 @@ import math
 import sys
 
 LIFT, TRAVEL, PAINT, STEP = 15.0, 400.0, 150.0, 5.0   # mm, mm/s, mm/s, mm
+APPROACH, TOUCH = 5.0, 20.0                          # mm, mm/s
 
 
 def to_workspace(pose, x, y, z):
@@ -89,6 +92,10 @@ def plan(pal, studio, source=""):
         state["at"] = to_workspace(frame_pose, *points[-1])
         return out
 
+    def down(x, y, frame_pose):
+        """From LIFT above (x, y) down to the surface: fast, then slowly for the last APPROACH mm."""
+        return leg([[x, y, LIFT], [x, y, APPROACH]], frame_pose, TRAVEL) + leg([[x, y, APPROACH], [x, y, 0]], frame_pose, TOUCH)[1:]
+
     def travel_to(target):
         start = state["at"]
         out = [r(start)]
@@ -105,12 +112,12 @@ def plan(pal, studio, source=""):
                 wx, wy = wells[s["paint"]]
                 travel_to(to_workspace(palette, wx, wy, LIFT))
                 segments.append({"kind": "dip", "frame": "palette", "paint": s["paint"], "brush": s["brush"],
-                                 "points": leg([[wx, wy, LIFT], [wx, wy, 0], [wx, wy, LIFT]], palette, TRAVEL)})
+                                 "points": down(wx, wy, palette) + leg([[wx, wy, 0], [wx, wy, LIFT]], palette, TRAVEL)[1:]})
                 loaded = (s["paint"], s["brush"])
             for line in tracks(s, brush["size"]):
                 (x0, y0), (xn, yn) = line[0], line[-1]
                 travel_to(to_workspace(canvas, x0, y0, LIFT))
-                pts = leg([[x0, y0, LIFT], [x0, y0, 0]], canvas, TRAVEL)
+                pts = down(x0, y0, canvas)
                 pts += leg([[x, y, 0] for x, y in line], canvas, PAINT)[1:]
                 pts += leg([[xn, yn, 0], [xn, yn, LIFT]], canvas, TRAVEL)[1:]
                 segments.append({"kind": "paint", "frame": "canvas", "stroke": s["id"], "paint": s["paint"],

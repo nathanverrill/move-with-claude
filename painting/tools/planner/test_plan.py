@@ -55,7 +55,7 @@ class SquirrelTest(unittest.TestCase):
         for seg in self.tp["segments"]:
             if seg["kind"] == "dip":
                 well = self.tp["wells"][seg["paint"]]
-                self.assertEqual(seg["points"][1][1:], [well[0], well[1], 0])
+                self.assertIn([well[0], well[1], 0], [pt[1:] for pt in seg["points"]])
                 loaded = (seg["paint"], seg["brush"])
             elif seg["kind"] == "paint":
                 self.assertEqual((seg["paint"], seg["brush"]), loaded, seg["stroke"])

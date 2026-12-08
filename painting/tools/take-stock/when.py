@@ -3,6 +3,7 @@ painter would stop and look.
 
     docker compose run --rm preview python3 tools/take-stock/when.py <in.pal.json> <out.pauses.json> \\
         [--execution <run.execution.json>] [--render <dir>]
+    docker compose run --rm preview python3 tools/take-stock/when.py <in.pal.json> --at N [N ...] --render <dir>
 
 A painter doesn't stop every N strokes. They stop when looking again is worth more than painting on.
 At each decision point (every CHUNK strokes, and at the end of every pass) this scores the value of
@@ -21,7 +22,8 @@ The signals:
 
 The weights and the cost are guesses, not fitted to painters or tested: what makes a pause worth
 it is the question to answer by measuring, with take_stock.py at these pauses against fixed and
-random ones. With --render, each pause's painting so far is written as a PNG to take stock of.
+random ones. With --render, each pause's painting so far is written as a PNG to take stock of;
+with --at, the painting after each of those numbers of strokes is, and no pauses are chosen.
 """
 
 import argparse
@@ -95,11 +97,18 @@ def pauses(doc, execution=None):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("pal")
-    ap.add_argument("out")
+    ap.add_argument("out", nargs="?")
+    ap.add_argument("--at", type=int, nargs="+", help="only render the painting after these numbers of strokes")
     ap.add_argument("--execution")
     ap.add_argument("--render", help="write the painting so far at each pause, as a PNG, to this folder")
     a = ap.parse_args()
     doc = json.load(open(a.pal))
+    if a.at:
+        Path(a.render).mkdir(parents=True, exist_ok=True)
+        for n in a.at:
+            render(upto(doc, n), 1.0)[0].write_to_png(str(Path(a.render) / f"after-{n:05d}.png"))
+        print(f"rendered {len(a.at)} paintings so far in {a.render}")
+        sys.exit()
     points = pauses(doc, json.load(open(a.execution)) if a.execution else None)
     Path(a.out).write_text(json.dumps({"pal": a.pal, "weights": WEIGHTS, "cost": COST, "points": points}, indent=1))
     chosen = [p for p in points if p["pause"]]

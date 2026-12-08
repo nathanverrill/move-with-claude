@@ -58,19 +58,26 @@ def transform(painting, name):
 
 def look(view, shown, model):
     """One fresh reviewer, one view. Returns its notes and what it cost."""
+    answer, usd = ask(view, ASK.format(shown=shown), NOTES, model)
+    return answer["notes"], usd
+
+
+def ask(png, text, schema, model):
+    """One image and one question to a fresh Claude, and nothing else. Returns its answer (matching
+    schema) and what it cost."""
     msg = {"type": "user", "message": {"role": "user", "content": [
-        {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(view).decode()}},
-        {"type": "text", "text": ASK.format(shown=shown)}]}}
+        {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(png).decode()}},
+        {"type": "text", "text": text}]}}
     with tempfile.TemporaryDirectory() as empty:  # an empty folder: no project files to pick up
         p = subprocess.run(["claude", "-p", "--model", model, "--system-prompt", SYSTEM, "--tools", "",
                             "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
                             "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-                            "--json-schema", json.dumps(NOTES)],
+                            "--json-schema", json.dumps(schema)],
                            input=json.dumps(msg) + "\n", capture_output=True, text=True, cwd=empty, timeout=600)
     result = next((d for d in map(json.loads, p.stdout.splitlines()) if d.get("type") == "result"), None)
     if not result or result.get("is_error") or not result.get("structured_output"):
         sys.exit(f"a reviewer failed: {(result or {}).get('result') or p.stderr[-400:]}")
-    return result["structured_output"]["notes"], result.get("total_cost_usd", 0.0)
+    return result["structured_output"], result.get("total_cost_usd", 0.0)
 
 
 def to_painting(name, x, y, painting_size, view_size):
