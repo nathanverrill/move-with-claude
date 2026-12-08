@@ -23,7 +23,10 @@ This adapter's choices, documented here rather than in any contract:
   solver misses by more than UNREACHABLE_MM while painting or dipping is unreachable.
 - With --spring S (an experiment), the bristles are a spring instead: a tuft on a slide joint along
   the brush, touching the canvas and palette under contact physics (nothing else collides). The arm
-  presses PRESS_MM past the toolpath's surface, and "touching" is real contact. The spring is S times
+  presses about PRESS_MM past the toolpath's surface, and "touching" is real contact. Like a hand, it
+  doesn't press exactly the same every time: within ±PRESS_FREEDOM of PRESS_MM, more likely near it,
+  drifting smoothly from the start of each stroke to its end (seeded, so a run can be repeated). The
+  bristles' limit (BEND_MM, then the ferrule) is never loosened. The spring is S times
   stiffer than a real brush (K_REAL) and the friction S times lower (MU_REAL / S): the same bend and the
   same drag as a real brush, with S times the push, large enough to sense. Force is reported divided
   by S, as the real brush would feel it. Stroke error is then measured along the surface only.
@@ -50,6 +53,7 @@ SETTLE_MM, MAX_SETTLE = 2.0, 1.0
 TOUCH_MM, ERROR_LIMIT_MM, UNREACHABLE_MM = 1.0, 5.0, 10.0
 K_REAL, MU_REAL = 100.0, 0.5            # N/m (about 0.5 N at 5 mm of bend) and bristle-on-canvas friction: estimates
 PRESS_MM, BEND_MM, TUFT_KG = 2.0, 10.0, 0.02   # press past touch; the most the bristles bend (then the ferrule); tuft mass
+PRESS_FREEDOM = 0.1                             # a hand's variation in pressing, as a share of PRESS_MM
 LOG_EVERY = 10                                                  # control steps between logged robot poses (10 Hz)
 
 
@@ -222,6 +226,17 @@ def follow(toolpath, model, until, spring=None):
     data.qpos[:] = control.config.q
     mujoco.mj_forward(model, data)
 
+    rng, press = np.random.default_rng(0), {}
+
+    def pressed(ws, seg, idx, tt):
+        """The target pressed past the surface: about PRESS_MM, drifting from the stroke's start to its end."""
+        if idx not in press:                         # this stroke's pressure at its start and at its end
+            press[idx] = np.clip(rng.normal(0, PRESS_FREEDOM / 2, 2), -PRESS_FREEDOM, PRESS_FREEDOM)
+        t0, t1 = seg["points"][0][0], seg["points"][-1][0]
+        k = 0.0 if t1 == t0 else min(1.0, max(0.0, (tt - t0) / (t1 - t0)))
+        mm = PRESS_MM * (1 + press[idx][0] + (press[idx][1] - press[idx][0]) * k)
+        return ws - np.array(timeline.surface(idx)["normal"]) * mm / 1000
+
     strokes, dips, failures, motion = [], [], [], []
     cur, holding, held = None, False, 0.0
     t, tt, step = 0.0, 0.0, 0                       # t: the arm's time; tt: the toolpath's time
@@ -229,7 +244,7 @@ def follow(toolpath, model, until, spring=None):
     while tt <= end:
         seg, idx, local, ws, rot = timeline.at(tt)
         if spring and seg["kind"] != "travel":       # press past the surface the toolpath touches
-            ws = ws - np.array(timeline.surface(idx)["normal"]) * PRESS_MM / 1000
+            ws = pressed(ws, seg, idx, tt)
         if cur is None or cur["idx"] != idx:
             if cur:
                 close(cur, strokes, dips, failures)
@@ -239,7 +254,7 @@ def follow(toolpath, model, until, spring=None):
                 tt, holding, held = seg["points"][0][0], True, 0.0
                 seg, idx, local, ws, rot = timeline.at(tt)
                 if spring:
-                    ws = ws - np.array(timeline.surface(idx)["normal"]) * PRESS_MM / 1000
+                    ws = pressed(ws, seg, idx, tt)
 
         data.ctrl[:7], residual = control.solve(ws, rot)
         for _ in range(PHYSICS_PER_CONTROL):

@@ -34,7 +34,7 @@ PAL describes **the intended painting**: what goes where, in which paint, with w
 | `canvas` | Size in mm, and `ground`: the primed surface's colour before any paint. |
 | `paints` | Every paint used, by ID: its `color`, and optionally a `recipe` of pigments in parts. The recipe lets a physical palette be mixed; the colour is what it should look like. |
 | `brushes` | Every brush used, by ID: `shape` (`round` or `flat`) and `size`, the width of its mark in mm. |
-| `passes` | In painting order. A pass is one intention: it has an `id`, an optional `name` (what it sets out to do), and its `strokes` in order. PAL 1.2 adds an optional `check`: what completing it means, in words ("the trunk's shape, proportions and placement"). A painter takes stock when an intention is complete. |
+| `passes` | In painting order. A pass is one intention: it has an `id`, an optional `name` (what it sets out to do), and its `strokes` in order. PAL 1.2 adds an optional `check`: what completing it means, in words ("the trunk's shape, proportions and placement"). A painter takes stock when an intention is complete. PAL 1.3 adds an optional `freedom`: how freely its strokes may be realized, `tight` (a highlight in an eye), `some` or `loose` (a broad patch of foliage). The strokes are then where the intention is centred, not exact positions; `tools/realize/` turns them into one painting. Without it, a pass is painted exactly as written. |
 | a stroke | `id` (unique; carried through every later stage), `type`, `paint` and `brush` (IDs), `opacity` (0-1, default 1: the coverage the finished mark should achieve, how much it hides what is beneath; not a property of the paint, and how it is achieved, in coats, pressure or paint load, is up to whoever paints it), `technique` (`normal`, `dry` broken and scumbled, or `glaze` a thin veil; default `normal`). |
 | `type: stroke` | `path`: the line the brush follows, through two or more points; it curves smoothly through three or more. |
 | `type: dab` | `at`: one short touch at a point; `angle` (PAL 1.1, optional): its direction in degrees, 0 along +x, 90 down the canvas; default 0. |
@@ -50,4 +50,4 @@ docker compose run --rm schema-check --schemafile contracts/pal/pal-1.schema.jso
 
 ## Versions
 
-A new optional field is a minor version: `1.1` added a dab's `angle`; `1.2` added a pass's `check`. Anything that would change how an existing document is read is a new major version, with a new schema file (`pal-2.schema.json`).
+A new optional field is a minor version: `1.1` added a dab's `angle`; `1.2` added a pass's `check`; `1.3` its `freedom`. Anything that would change how an existing document is read is a new major version, with a new schema file (`pal-2.schema.json`).

@@ -2,19 +2,25 @@
 
 v1 (tag `v1-poc`) proved the loop: Claude writes a painting as stroke plans, something paints them, Claude looks at the result and corrects it. v2 keeps that loop and its engineering, and rebuilds the rest from established open-source tools as independent stages joined by **contracts**: files with a published, versioned schema that any tool can produce or consume.
 
+The aim is not a robot that reproduces a painting exactly, nor one that adds fake imperfections. It is a robot that paints the way a painter makes decisions:
+- **Precision in execution.** The physics (bristles, contact, force limits) is modelled and kept, well enough to be believable, not to the last decimal.
+- **Freedom in expression.** A stroke is an intention with room around it (somewhere around here, a little heavier), not an exact point. How much room is the painter's choice: tight for a highlight in an eye, loose for foliage.
+- **Feedback in creation.** When an intention is complete, the painter takes stock of what actually came out, and keeps, builds on or corrects it before the next intention.
+
 ## Stages and contracts
 
 ```
-generators ──► PAL ──┬──► preview ──► PNG                          (Claude looks at it)
- (input)             │
-                     └──► planner ──► toolpath ──► robot adapter ──┬──► execution result
-                             ▲                                     └──► Rerun recording ──► viewer
-                          studio
+generators ──► PAL ──► realize ──► PAL ──┬──► preview ──► PNG ──► take stock    (Claude looks at it)
+ (input)    (intention,        (one       │
+             freedom)          painting)  └──► planner ──► toolpath ──► robot adapter ──┬──► execution result
+                                                 ▲                                     └──► Rerun recording ──► viewer
+                                              studio
 ```
 
 | Stage | Reads | Writes | Built on | Where |
 |---|---|---|---|---|
 | **Generators** (the input) | a request | PAL | Claude, painter agents and skills, seeded scripts such as the squirrel's `generate.py` | `.claude/`, `baseline/` |
+| **Realize** | PAL with `freedom` | PAL: one painting of that intention | Python's standard library | `tools/realize/` |
 | **Preview** | PAL | PNG | Cairo (pycairo), from Debian | `tools/preview/` |
 | **Planner** | PAL, studio | toolpath | Python's standard library | `tools/planner/` |
 | **Robot adapter: Franka Panda** | toolpath (with its studio), PAL (for colours) | execution result, Rerun recording | MuJoCo 4.1.0, the Panda from MuJoCo Menagerie (commit `526cc49`), mink 1.4.0, rerun-sdk 0.45.0 | `tools/robot-panda/` |

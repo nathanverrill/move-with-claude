@@ -35,6 +35,12 @@ RRD=$B/panda.rrd docker compose up -d viewer
 open "http://localhost:9090/?url=rerun%2Bhttp%3A%2F%2Flocalhost%3A9876%2Fproxy"
 ```
 
+A pass with a `freedom` (tight, some or loose) is an intention with room around each stroke; realize it into one painting before step 2, and a different seed gives another painting of the same intention. The squirrel has none, so it is painted exactly:
+
+```sh
+docker compose run --rm planner python tools/realize/realize.py my.pal.json my.realized.pal.json --seed 1
+```
+
 In the viewer, `arm_time` is the timeline: play it, change the speed or scrub, and drag the 3D view to turn it. `--until 120` paints the first two minutes; leave it out to paint the whole squirrel (about 6 minutes to compute; see the known issues in the architecture). `docker compose down` stops the viewer.
 
 Tests, by stage:
@@ -43,6 +49,7 @@ Tests, by stage:
 python3 -m unittest discover -s tools/pal
 docker compose run --rm preview python3 -m unittest discover -s tools/preview
 docker compose run --rm planner python -m unittest discover -s tools/planner
+docker compose run --rm planner python -m unittest discover -s tools/realize
 docker compose run --rm robot-panda python -m unittest discover -s tools/robot-panda   # needs step 3's toolpath
 docker compose run --rm preview python3 -m unittest discover -s tools/take-stock
 ```

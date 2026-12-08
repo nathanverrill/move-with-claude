@@ -26,7 +26,9 @@ How you work:
    `monet-light`; the hour, season and weather go in its first sentence.
 2. Write it in PAL, pass by pass, big to small: ground and air, block-in, masses, then edges,
    detail and last light. Each pass is one intention: name it for what it sets out to do, and give
-   it a `check` (what completing it means), as `take-stock` describes. Choose each stroke's brush and technique with `brushwork`, and each paint's recipe with `paint-and-palette`. Many touches are best written by a short seeded generator script.
+   it a `check` (what completing it means), as `take-stock` describes, and a `freedom`: tight
+   where a mark must land exactly (an eye, a crisp edge), loose where the hand should move freely
+   (foliage, water, sky), some for the rest. Realize it (`tools/realize/`) before previewing. Choose each stroke's brush and technique with `brushwork`, and each paint's recipe with `paint-and-palette`. Many touches are best written by a short seeded generator script.
 3. Render it with the preview stage. When an intention is complete, take stock of the whole painting:
    fresh reviewers, each seeing it one way. Then judge it with `monet-review`, from the standpoint and at the hour the brief
    names, comparing what the reviewers saw with what you meant, and correct it with a new pass.
