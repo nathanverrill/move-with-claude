@@ -6,6 +6,13 @@
 Each plan file is one pass; its name is the pass ID. v1 lines: `# name`, `brush COLOUR SIZE [OPACITY]
 [round|flat|dry|glaze]`, `stroke x y x y ...`, `dab x y ...`, `wash x y w h`. Colours and mixes are
 resolved exactly as v1 did (tag v1-poc, painter/plan.py), so the colours do not change.
+
+v1 COMPATIBILITY RULE, for fills only: v1 painted a `wash` as rows of brushstrokes about half a
+brush apart, so its opacity applied to each row and every point got about two coats. PAL's
+opacity is the coverage the finished mark should achieve, so a v1 wash at opacity a becomes a fill
+at 1 - (1 - a)^2. This assumes two uniform, overlapping coats, which is how v1's renderer behaved.
+It is not a model of real paint, pigment or brush pressure, and nothing outside this converter
+should use it.
 """
 
 import argparse
@@ -75,12 +82,13 @@ def convert(files, title, width, height, ground):
                 shapes = [{"type": "stroke", "path": [nums[i:i + 2] for i in range(0, len(nums), 2)]}]
             elif op == "dab":
                 shapes = [{"type": "dab", "at": nums[i:i + 2]} for i in range(0, len(nums), 2)]
-            elif op == "wash":
-                shapes = [{"type": "fill", "area": dict(zip(("x", "y", "width", "height"), nums))}]
+            elif op == "wash":  # v1 compatibility rule: two coats (see above)
+                shapes = [{"type": "fill", "area": dict(zip(("x", "y", "width", "height"), nums)),
+                           "opacity": round(1 - (1 - brush["opacity"]) ** 2, 4)}]
             else:
                 sys.exit(f"{f}: unknown v1 instruction {op!r}")
             for s in shapes:
-                p["strokes"].append({"id": f"{pass_id}.{len(p['strokes']) + 1}", "type": s.pop("type"), **brush, **s})
+                p["strokes"].append({"id": f"{pass_id}.{len(p['strokes']) + 1}", "type": s.pop("type"), **{**brush, **s}})
         doc["passes"].append(p)
     return doc
 

@@ -833,12 +833,12 @@
  },
  "passes": [
   {"id": "p1", "name": "morning air and distant woods", "strokes": [
-   {"id": "p1.1", "type": "fill", "paint": "cerulean/titanium-white:0.65", "brush": "flat-70", "opacity": 0.9, "technique": "normal", "area": {"x": 0.0, "y": 0.0, "width": 600.0, "height": 240.0}},
-   {"id": "p1.2", "type": "fill", "paint": "rose/naples-yellow:0.4", "brush": "round-70", "opacity": 0.35, "technique": "glaze", "area": {"x": 0.0, "y": 40.0, "width": 600.0, "height": 220.0}},
-   {"id": "p1.3", "type": "fill", "paint": "cobalt-blue/violet:0.35", "brush": "flat-60", "opacity": 0.45, "technique": "normal", "area": {"x": 0.0, "y": 180.0, "width": 600.0, "height": 160.0}},
-   {"id": "p1.4", "type": "fill", "paint": "sap-green/naples-yellow:0.45", "brush": "flat-70", "opacity": 0.7, "technique": "normal", "area": {"x": 0.0, "y": 315.0, "width": 600.0, "height": 135.0}},
-   {"id": "p1.5", "type": "fill", "paint": "cerulean/violet:0.4", "brush": "round-60", "opacity": 0.3, "technique": "glaze", "area": {"x": 0.0, "y": 160.0, "width": 600.0, "height": 70.0}},
-   {"id": "p1.6", "type": "fill", "paint": "violet/naples-yellow:0.5", "brush": "round-50", "opacity": 0.3, "technique": "glaze", "area": {"x": 0.0, "y": 290.0, "width": 600.0, "height": 60.0}},
+   {"id": "p1.1", "type": "fill", "paint": "cerulean/titanium-white:0.65", "brush": "flat-70", "opacity": 0.99, "technique": "normal", "area": {"x": 0.0, "y": 0.0, "width": 600.0, "height": 240.0}},
+   {"id": "p1.2", "type": "fill", "paint": "rose/naples-yellow:0.4", "brush": "round-70", "opacity": 0.5775, "technique": "glaze", "area": {"x": 0.0, "y": 40.0, "width": 600.0, "height": 220.0}},
+   {"id": "p1.3", "type": "fill", "paint": "cobalt-blue/violet:0.35", "brush": "flat-60", "opacity": 0.6975, "technique": "normal", "area": {"x": 0.0, "y": 180.0, "width": 600.0, "height": 160.0}},
+   {"id": "p1.4", "type": "fill", "paint": "sap-green/naples-yellow:0.45", "brush": "flat-70", "opacity": 0.91, "technique": "normal", "area": {"x": 0.0, "y": 315.0, "width": 600.0, "height": 135.0}},
+   {"id": "p1.5", "type": "fill", "paint": "cerulean/violet:0.4", "brush": "round-60", "opacity": 0.51, "technique": "glaze", "area": {"x": 0.0, "y": 160.0, "width": 600.0, "height": 70.0}},
+   {"id": "p1.6", "type": "fill", "paint": "violet/naples-yellow:0.5", "brush": "round-50", "opacity": 0.51, "technique": "glaze", "area": {"x": 0.0, "y": 290.0, "width": 600.0, "height": 60.0}},
    {"id": "p1.7", "type": "stroke", "paint": "cerulean/titanium-white:0.55", "brush": "round-5", "opacity": 0.5, "technique": "normal", "path": [[152.3, 120.7], [159.3, 124.2], [164.9, 128.5]]},
    {"id": "p1.8", "type": "stroke", "paint": "cerulean/titanium-white:0.55", "brush": "round-5", "opacity": 0.5, "technique": "normal", "path": [[115.5, 16.2], [123.0, 21.4], [129.8, 26.1]]},
    {"id": "p1.9", "type": "stroke", "paint": "cerulean/titanium-white:0.55", "brush": "round-5", "opacity": 0.5, "technique": "normal", "path": [[487.5, 162.1], [495.1, 166.3], [501.1, 169.4]]},
@@ -2343,8 +2343,8 @@
    {"id": "p2.10", "type": "stroke", "paint": "violet/burnt-umber:0.5", "brush": "round-7", "opacity": 0.85, "technique": "normal", "path": [[411.7, 200.0], [470.0, 205.0], [540.0, 190.0], [600.0, 170.0]]}
   ]},
   {"id": "p3", "name": "foliage in shadow", "strokes": [
-   {"id": "p3.1", "type": "fill", "paint": "viridian/violet:0.45", "brush": "round-50", "opacity": 0.4, "technique": "glaze", "area": {"x": 0.0, "y": 150.0, "width": 600.0, "height": 130.0}},
-   {"id": "p3.2", "type": "fill", "paint": "sap-green/cerulean:0.5", "brush": "round-40", "opacity": 0.3, "technique": "glaze", "area": {"x": 0.0, "y": 130.0, "width": 600.0, "height": 50.0}},
+   {"id": "p3.1", "type": "fill", "paint": "viridian/violet:0.45", "brush": "round-50", "opacity": 0.64, "technique": "glaze", "area": {"x": 0.0, "y": 150.0, "width": 600.0, "height": 130.0}},
+   {"id": "p3.2", "type": "fill", "paint": "sap-green/cerulean:0.5", "brush": "round-40", "opacity": 0.51, "technique": "glaze", "area": {"x": 0.0, "y": 130.0, "width": 600.0, "height": 50.0}},
    {"id": "p3.3", "type": "stroke", "paint": "viridian/violet:0.35", "brush": "round-5", "opacity": 0.55, "technique": "normal", "path": [[366.7, 273.4], [369.1, 279.8], [370.7, 287.7]]},
    {"id": "p3.4", "type": "stroke", "paint": "viridian/violet:0.35", "brush": "round-5", "opacity": 0.55, "technique": "normal", "path": [[332.3, 227.3], [332.3, 233.8], [334.3, 238.9]]},
    {"id": "p3.5", "type": "stroke", "paint": "viridian/violet:0.35", "brush": "round-5", "opacity": 0.55, "technique": "normal", "path": [[130.4, 202.2], [131.3, 209.9], [132.5, 216.6]]},

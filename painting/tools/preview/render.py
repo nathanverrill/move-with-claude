@@ -7,9 +7,10 @@ Every stroke is drawn in order, with the paint's colour and the brush's size:
 - a stroke is a smooth line through its points (Catmull-Rom, drawn as Bezier curves);
 - a dab is a short touch, 0.9 brush widths long, in the direction of its angle.
 
-Round brushes have round ends and flat brushes square ones. Opacity is the paint's alpha; a glaze
-is a thin veil (x0.3) and a dry stroke is broken (dashed, x0.7). It prints what it drew, per pass
-and by type.
+Strokes end where their path ends (square ends): a choice of this renderer, which comes closer to
+the tapered strokes the v1 baseline shows than round ends do, and not part of PAL. Opacity is the
+alpha; a glaze is a thin veil (x0.3) and a dry stroke is broken (dashed, x0.7). It prints what it
+drew, per pass and by type.
 """
 
 import argparse
@@ -66,7 +67,7 @@ def render(doc, px_per_mm=2.5):
                 dx, dy = size * 0.45 * math.cos(math.radians(s.get("angle", 0))), size * 0.45 * math.sin(math.radians(s.get("angle", 0)))
                 pts = s["path"] if s["type"] == "stroke" else [[x - dx, y - dy], [x + dx, y + dy]]
                 cr.set_line_width(size)
-                cr.set_line_cap(cairo.LINE_CAP_ROUND if brush["shape"] == "round" else cairo.LINE_CAP_BUTT)
+                cr.set_line_cap(cairo.LINE_CAP_BUTT)  # this renderer's choice: see the top of this file
                 cr.set_line_join(cairo.LINE_JOIN_ROUND)
                 cr.set_dash([size * 0.8, size * 0.5] if technique == "dry" else [])
                 smooth_path(cr, pts)

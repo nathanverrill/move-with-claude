@@ -29,6 +29,11 @@ class SquirrelTest(unittest.TestCase):
                 self.assertIn(s["paint"], self.doc["paints"])
                 self.assertIn(s["brush"], self.doc["brushes"])
 
+    def test_v1_washes_become_fills_with_two_coats_of_coverage(self):
+        fills = [s for p in self.doc["passes"] for s in p["strokes"] if s["type"] == "fill"]
+        self.assertEqual(len(fills), 8)
+        self.assertEqual(fills[0]["opacity"], round(1 - (1 - 0.9) ** 2, 4))   # v1: brush ... 0.9, wash
+
     def test_colours_as_v1_mixed_them(self):
         self.assertEqual(self.doc["canvas"]["ground"], "#f2e5c5")
         self.assertEqual(self.doc["paints"]["cerulean/titanium-white:0.65"]["color"], "#b4cfdd")

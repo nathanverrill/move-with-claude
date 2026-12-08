@@ -35,12 +35,17 @@ This is what a deterministic contract check adds over looking at a picture: it f
 
 **The contract is equivalent.** The preview draws all 4,560 strokes in order, each with its own paint, opacity, brush width and brush end, as its test checks stroke by stroke.
 
-**The look is not identical, because the renderers differ.** The mean difference per pixel is 22 of 255 at full size, and 14.5 at 40 x 30 pixels, the painting seen from across a room. Composition, colour layout and every element are in place. What Cairo does not do that v1's hand-written brush did:
+**The look is close, not identical, because the renderers differ.** Two changes (Tier 1) brought it from a mean difference per pixel of 22.1 to **14.8** of 255 at full size, and from 14.5 to **7.5** at 40 x 30 pixels, the painting seen from across a room. The mean colour is now 146, 143, 129 against v1's 145, 144, 134. The two changes:
 
-- **Bristles.** v1 drew each stroke as many semi-transparent bristles with varied shade; Cairo draws one solid line. The same touches therefore cover more: the foliage is denser and the average colour warmer (157, 148, 128 against 145, 144, 134).
-- **Taper, paint load and ragged ends.** v1's round strokes tapered, faded along their length and ended unevenly; Cairo's are even.
-- **Soft fills.** v1 laid a fill as wavy rows of strokes; Cairo fills the rectangle, so the bands of sky, water and meadow have hard edges.
-- **Dabs.** v1's renderer turned each dab at a random angle. Direction is an artistic choice, so PAL 1.1 gives dabs an optional `angle`; the squirrel's two dabs have none, so they are horizontal.
-- **Dry brush** is shown as a dashed line, an approximation.
+- **Fills: a v1 compatibility rule in the converter.** v1 painted a wash as rows of strokes about half a brush apart, so every point got about two coats of its opacity. PAL's opacity is the coverage the finished mark should achieve, so the converter writes a v1 wash at opacity a as a fill at 1 - (1 - a)^2. This rule assumes two uniform coats, as v1's renderer laid them. It is not a model of real paint, pigment or brush pressure, and lives only in `tools/pal/v1_to_pal.py`.
+- **Square stroke ends: a choice of the Cairo renderer,** closer to v1's tapered strokes than round ends. PAL says nothing about stroke ends.
 
-None of this changes what the painting is. If a more painterly preview matters for judging work, MyPaint's brush engine is the candidate to evaluate.
+What remains is brushwork that v1's hand-written brush had and Cairo does not:
+
+- **Bristles:** v1 drew each stroke as many semi-transparent bristles with varied shade; Cairo draws one solid line.
+- **Taper, paint load and ragged ends:** v1's strokes narrowed, faded along their length and ended unevenly.
+- **Soft fills:** v1's fills had wavy, streaky rows; Cairo's are flat rectangles with hard edges.
+- **Dry brush:** shown as a dashed line. With square ends it now looks mechanical, like the marks on a ruler (the trunk's lit side, the branch, the tail's rim).
+- **Dabs:** v1's renderer turned each dab at a random angle. Direction is an artistic choice, so PAL 1.1 gives dabs an optional `angle`; the squirrel's two dabs have none, so they are horizontal.
+
+None of this changes what the painting is. v1 is not ground truth either: it was an earlier software approximation of paint. Once a robot paints, what it actually puts on the canvas becomes the reference. If a more painterly preview matters for judging work, MyPaint's brush engine is the candidate to evaluate.

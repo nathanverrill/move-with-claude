@@ -35,7 +35,7 @@ PAL describes **the intended painting**: what goes where, in which paint, with w
 | `paints` | Every paint used, by ID: its `color`, and optionally a `recipe` of pigments in parts. The recipe lets a physical palette be mixed; the colour is what it should look like. |
 | `brushes` | Every brush used, by ID: `shape` (`round` or `flat`) and `size`, the width of its mark in mm. |
 | `passes` | In painting order. A pass has an `id`, an optional `name`, and its `strokes` in order. |
-| a stroke | `id` (unique; carried through every later stage), `type`, `paint` and `brush` (IDs), `opacity` (0-1, default 1), `technique` (`normal`, `dry` broken and scumbled, or `glaze` a thin veil; default `normal`). |
+| a stroke | `id` (unique; carried through every later stage), `type`, `paint` and `brush` (IDs), `opacity` (0-1, default 1: the coverage the finished mark should achieve, how much it hides what is beneath; not a property of the paint, and how it is achieved, in coats, pressure or paint load, is up to whoever paints it), `technique` (`normal`, `dry` broken and scumbled, or `glaze` a thin veil; default `normal`). |
 | `type: stroke` | `path`: the line the brush follows, through two or more points; it curves smoothly through three or more. |
 | `type: dab` | `at`: one short touch at a point; `angle` (PAL 1.1, optional): its direction in degrees, 0 along +x, 90 down the canvas; default 0. |
 | `type: fill` | `area`: cover a rectangle `{x, y, width, height}`, as a painter lays in a ground or a wash. How it is covered is up to whoever paints it. |
