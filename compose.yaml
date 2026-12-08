@@ -1,0 +1,7 @@
+# Move with Claude: one Docker project for every part. From the repo root:
+#   docker compose run --rm <service> <command>
+# Each part's own compose file also works from its folder.
+name: move-with-claude
+include:
+  - environment/capture/docker-compose.yml   # capture: an iPhone scan -> MuJoCo model, reach tested
+  - painting/compose.yaml                     # schema-check, preview, planner, robot-panda, viewer

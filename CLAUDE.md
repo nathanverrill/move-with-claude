@@ -1,6 +1,11 @@
 # Move with Claude
 
-POCs for embodied AI with Claude Code as the harness. Each capability is a self-contained folder at the repo root (`painting/` first; drones and others later) with its own README, code and any CLAUDE.md of its own. Keep shared code out until two POCs actually need it.
+One project: Claude Code as the harness for a robot that works in a real place. It has two parts, each a folder with its own README and CLAUDE.md:
+
+- `environment/` is **where** the robot works. `environment/capture/` turns an iPhone scan into a MuJoCo model of the room, finds the painting surface, and tests the robot's reach.
+- `painting/` is **what** it does, the first task: PAL, preview, planner, and robot adapter.
+
+The parts pass each other only versioned contract files. The studio file (where the canvas and palette are) is the hand-off from the environment to a task. Later tasks (drones and others) join as further parts in the same environment. `compose.yaml` at the root includes every part's services as one Docker project, `move-with-claude`. Keep code out of the root until two parts actually need it.
 
 ## Keep it simple
 
@@ -10,6 +15,16 @@ Do not over-engineer. Write the simplest code that does the job and is easy to r
 
 Use existing open-source tools and libraries whenever possible: this is not an exercise in writing custom code. Before writing something, find what the robotics and embodied-AI community already uses for it (MuJoCo, MuJoCo Menagerie, mink, Rerun, LeRobot, viser, vpype, ...), use that, and write only the glue. Say which tool and why; ask before downloading it.
 
+## Shared across the project
+
+- **One robot and one set of tools, pinned the same everywhere:** MuJoCo 4.1.0, mink 1.4.0, the Franka Panda from MuJoCo Menagerie at commit `526cc49`. Upgrade them together, in every part.
+- **Ports:**
+  - environment: 8772 (MuJoCo Studio);
+  - painting: 9090 and 9876 (Rerun's viewer and its data).
+
+  Pick a new port for a new service, and add it here.
+- **ngrok:** a free account has one public address, so only one viewer can be shared at a time. Never add a second tunnel to the same address: ngrok then splits visitors between them.
+
 ## Everything stays in the project
 
-Anything made for this project lives in this project, inside the POC it belongs to: generators, scripts, plans, data and images. Never leave it in a scratchpad, `/tmp` or another folder, even for a one-off or a test; if it was worth writing, it is worth keeping where the next person (or session) will find it. Only what is private (passwords, tokens, tunnel addresses) or rebuilt on every run stays out of git, in a gitignored folder of the POC.
+Anything made for this project lives in this project, inside the part it belongs to: generators, scripts, plans, data and images. Never leave it in a scratchpad, `/tmp` or another folder, even for a one-off or a test; if it was worth writing, it is worth keeping where the next person (or session) will find it. Only what is private (passwords, tokens, tunnel addresses) or rebuilt on every run stays out of git, in a gitignored folder of the part.

@@ -49,3 +49,23 @@ What remains is brushwork that v1's hand-written brush had and Cairo does not:
 - **Dabs:** v1's renderer turned each dab at a random angle. Direction is an artistic choice, so PAL 1.1 gives dabs an optional `angle`; the squirrel's two dabs have none, so they are horizontal.
 
 None of this changes what the painting is. v1 is not ground truth either: it was an earlier software approximation of paint. Once a robot paints, what it actually puts on the canvas becomes the reference. If a more painterly preview matters for judging work, MyPaint's brush engine is the candidate to evaluate.
+
+## On the Panda (step 4)
+
+`squirrel.toolpath.json` (from the planner, not committed) is followed by a physics-simulated Franka Panda in MuJoCo, which writes `panda.execution.json` and a Rerun recording, `panda.rrd`.
+
+**The first 2 minutes** of the toolpath:
+- every stroke touched the canvas (24 of 24), with 100% of planned contact;
+- the brush tip followed the plan to **1.5 mm** mean error;
+- every dip reached its paint (7 of 7);
+- 16 failures were reported, nearly all brief transients over 5 mm as the brush touches down.
+
+Getting there was measured step by step, while touching:
+
+| Change to the adapter's controller | Error while touching (median) |
+|---|---|
+| None | 15.7 mm |
+| Velocity feedforward, then gravity compensation | 0.6 mm |
+| The brush's roll about its own axis freed | fixes a long fill row stuck against the last joint's limit |
+
+**The whole painting** (85 minutes of arm time) drifts after its clean start: 3,846 of 4,583 strokes touched, 44 of 66 dips reached, 37 mm mean error. This is the open problem of step 4.

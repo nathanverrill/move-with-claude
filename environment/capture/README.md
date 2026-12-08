@@ -1,6 +1,6 @@
 # Capture
 
-Scan a room or an object with your iPhone and see it in [MuJoCo](https://mujoco.org), the physics simulator used for robotics and embodied AI. It is the first step toward simulating movement in a real place. Nothing here is tied to another POC: the result is a plain MuJoCo model (MJCF) that any simulation can load.
+Part of Move with Claude's [environment](../): **where** the robot works. Scan a room or an object with your iPhone and see it in [MuJoCo](https://mujoco.org), the physics simulator used for robotics and embodied AI, with the Franka Panda placed in it and its reach tested against the painting surface. The result is a plain MuJoCo model (MJCF) that any simulation can load; tasks such as [painting](../../painting/) use the room through contract files, not through this code.
 
 Everything runs in Docker. The work is done by open-source tools; the scripts here only connect them:
 
@@ -33,7 +33,7 @@ Prefer a textured export: MuJoCo shows a texture but not per-vertex colours, so 
 AirDrop the file to the Mac, put it in `scans/`, then:
 
 ```sh
-cd capture
+cd environment/capture
 docker compose run --rm --service-ports capture scans/my-room.glb --view
 ```
 

@@ -1,0 +1,306 @@
+"""Robot adapter: follow a toolpath with the Franka Panda (MuJoCo Menagerie) under MuJoCo physics,
+write the execution result, and record it all for Rerun.
+
+    docker compose run --rm robot-panda python tools/robot-panda/run.py \\
+        <in.toolpath.json> <out.execution.json> <out.rrd> [--until SECONDS]
+
+This adapter's choices, documented here rather than in any contract:
+- The Panda stands on a pedestal at MOUNT, facing the canvas, holding a 20 cm brush in its hand;
+  the brush tip is a site at its end. The mount reaches every canvas corner and well (worst
+  residual 3.2 mm, measured).
+- Every 10 ms, mink solves inverse kinematics for the brush tip's target (position, and the brush
+  pointing into the surface it works on; its roll about its own axis is left free, because holding
+  it drove the last joint into its limit on long strokes). The Panda's own position actuators then
+  drive the joints there under MuJoCo physics, with gravity compensation and velocity feedforward
+  (each joint is commanded at q + (kv/kp) * dq/dt, cancelling the actuators' damping lag), as a real
+  arm's controller does. Measured on the squirrel: without them the tip trailed its target by
+  15.7 mm (median, while touching); with them, 0.6 mm.
+- Before each stroke and each dip, the toolpath's clock waits until the tip is within SETTLE_MM of
+  where the segment starts (at most MAX_SETTLE s), so the arm arrives settled after a fast move. The
+  execution result records the arm's own times, so the waiting shows.
+- Collisions are off: there is no contact physics yet. "Touching" means the tip is within TOUCH_MM
+  of the surface. A stroke whose error goes over ERROR_LIMIT_MM is a tracking failure; a target the
+  solver misses by more than UNREACHABLE_MM while painting or dipping is unreachable.
+"""
+
+import argparse
+import json
+import os
+from pathlib import Path
+
+import mink
+import mujoco
+import numpy as np
+import rerun as rr
+import rerun.blueprint as rrb
+
+PANDA = Path(os.environ["MENAGERIE"]) / "franka_emika_panda" / "panda.xml"
+ROBOT = f"Franka Emika Panda (MuJoCo Menagerie {os.environ['MENAGERIE_COMMIT'][:7]}), mink IK, MuJoCo {mujoco.__version__}"
+MOUNT = ([-0.15, -0.62, 0.55], [0.7071068, 0, 0, 0.7071068])   # m; turned 90 degrees to face +y, the canvas
+CONTROL_DT, PHYSICS_PER_CONTROL = 0.01, 5                       # s; MuJoCo's 2 ms steps per control step
+IK_ITERS = 3
+ORIENTATION_COST = [0.3, 0.3, 0.0]                              # the brush's roll about its own axis is free
+SETTLE_MM, MAX_SETTLE = 2.0, 1.0
+TOUCH_MM, ERROR_LIMIT_MM, UNREACHABLE_MM = 1.0, 5.0, 10.0
+LOG_EVERY = 10                                                  # control steps between logged robot poses (10 Hz)
+
+
+def rgb(h):
+    return [int(h[i:i + 2], 16) for i in (1, 3, 5)]
+
+
+def to_ws(pose, x, y, z):
+    """A point in a surface frame (mm) in the workspace (m)."""
+    return (np.array(pose["origin"]) + x * np.array(pose["x_axis"]) + y * np.array(pose["y_axis"])
+            + z * np.array(pose["normal"])) / 1000
+
+
+def from_ws(pose, p):
+    """A workspace point (m) in a surface frame (mm)."""
+    d = np.asarray(p) * 1000 - np.array(pose["origin"])
+    return np.array([d @ pose["x_axis"], d @ pose["y_axis"], d @ pose["normal"]])
+
+
+def pointing_into(pose):
+    """The brush's rotation when it points into a surface: its z along -normal, its x along the surface's x."""
+    z, x = -np.array(pose["normal"], float), np.array(pose["x_axis"], float)
+    return np.column_stack([x, np.cross(z, x), z])
+
+
+# --- the scene ---------------------------------------------------------------------------------
+
+def add_board(world, pose, width, height, rgba):
+    """A thin board whose front face is a surface of the studio."""
+    x, y, n = (np.array(pose[k], float) for k in ("x_axis", "y_axis", "normal"))
+    quat = np.zeros(4)
+    mujoco.mju_mat2Quat(quat, np.column_stack([x, y, np.cross(x, y)]).flatten())
+    world.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=to_ws(pose, width / 2, height / 2, 0) - n * 0.01,
+                   quat=quat, size=[width / 2000, height / 2000, 0.01], rgba=rgba)
+
+
+def build_scene(toolpath, pal):
+    """The Panda with a brush on a pedestal, and the canvas, palette and wells where the studio puts them.
+    Returns the compiled model and the scene's MJCF file (for Rerun)."""
+    studio, canvas = toolpath["studio"], pal["canvas"]
+    spec = mujoco.MjSpec.from_file(str(PANDA))
+    spec.option.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONTACT
+    for body in spec.bodies:                         # gravity compensation, as a real arm's controller has
+        if body.name != "world":
+            body.gravcomp = 1
+    base = spec.body("link0")
+    base.pos, base.quat = MOUNT
+    brush = spec.body("hand").add_body(name="brush")
+    for kind, z0, z1, radius, colour in ((mujoco.mjtGeom.mjGEOM_CAPSULE, 0.06, 0.17, 0.006, [.54, .35, .2, 1]),     # handle
+                                         (mujoco.mjtGeom.mjGEOM_CYLINDER, 0.17, 0.185, 0.008, [.75, .76, .78, 1]),  # ferrule
+                                         (mujoco.mjtGeom.mjGEOM_CAPSULE, 0.185, 0.195, 0.007, [.85, .78, .66, 1])):  # tuft
+        brush.add_geom(type=kind, fromto=[0, 0, z0, 0, 0, z1], size=[radius, 0, 0], rgba=colour)
+    brush.add_site(name="brush_tip", pos=[0, 0, 0.2])
+
+    world, (mx, my, mz) = spec.worldbody, MOUNT[0]
+    world.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=[mx, my, mz / 2], size=[0.12, 0.12, mz / 2], rgba=[.3, .31, .34, 1])
+    world.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=[0, -0.3, -0.005], size=[1.2, 1.2, 0.005], rgba=[.82, .8, .76, 1])
+    add_board(world, studio["canvas"], canvas["width"], canvas["height"], [*np.array(rgb(canvas["ground"])) / 255, 1])
+    palette = studio["palette"]
+    add_board(world, palette, palette["width"], palette["height"], [.85, .76, .6, 1])
+    for paint, (wx, wy) in toolpath["wells"].items():
+        world.add_geom(type=mujoco.mjtGeom.mjGEOM_CYLINDER, pos=to_ws(palette, wx, wy, 1), size=[0.008, 0.001, 0],
+                       rgba=[*np.array(rgb(pal["paints"][paint]["color"])) / 255, 1])
+    scene = PANDA.parent / "painting_scene.xml"     # beside panda.xml, so its mesh paths resolve
+    scene.write_text(spec.to_xml())
+    return spec.compile(), scene
+
+
+# --- following the toolpath --------------------------------------------------------------------
+
+class Timeline:
+    """The toolpath as one timeline: at time t, the segment, the target (in its frame and in the
+    workspace) and the brush's rotation (pointing into the surface the segment works on, or for
+    travel, the one it is going to)."""
+
+    def __init__(self, toolpath):
+        self.studio, self.segments, self.i = toolpath["studio"], toolpath["segments"], 0
+        self.end = self.segments[-1]["points"][-1][0]
+
+    def surface(self, i):
+        return next((self.studio[s["frame"]] for s in self.segments[i:] if s["frame"] != "workspace"), self.studio["canvas"])
+
+    def at(self, t):
+        while self.i < len(self.segments) - 1 and self.segments[self.i]["points"][-1][0] < t:
+            self.i += 1
+        seg = self.segments[self.i]
+        pts = seg["points"]
+        k = next((k for k in range(1, len(pts)) if pts[k][0] >= t), len(pts) - 1)
+        a, b = np.array(pts[k - 1]), np.array(pts[k])
+        local = a[1:] + (b[1:] - a[1:]) * (0.0 if b[0] == a[0] else float(np.clip((t - a[0]) / (b[0] - a[0]), 0, 1)))
+        ws = local / 1000 if seg["frame"] == "workspace" else to_ws(self.studio[seg["frame"]], *local)
+        return seg, self.i, local, ws, pointing_into(self.surface(self.i))
+
+
+class Controller:
+    """mink inverse kinematics for the brush tip, turned into actuator commands with velocity feedforward."""
+
+    def __init__(self, model, qpos):
+        self.config = mink.Configuration(model, qpos)
+        self.tip = mink.FrameTask("brush_tip", "site", position_cost=1.0, orientation_cost=ORIENTATION_COST, lm_damping=1.0)
+        self.posture = mink.PostureTask(model, cost=1e-3)
+        self.posture.set_target_from_configuration(self.config)
+        self.limits = [mink.ConfigurationLimit(model)]
+        self.lag = -model.actuator_biasprm[:7, 2] / model.actuator_gainprm[:7, 0]   # kv/kp of each joint's actuator
+
+    def solve(self, ws, rot, iters=IK_ITERS):
+        """Move the solution toward the tip at ws. Returns the actuator commands and the residual (mm)."""
+        self.tip.set_target(mink.SE3.from_rotation_and_translation(mink.SO3.from_matrix(rot), ws))
+        q0 = self.config.q.copy()
+        for _ in range(iters):
+            vel = mink.solve_ik(self.config, [self.tip, self.posture], CONTROL_DT, "daqp", damping=1e-3, limits=self.limits)
+            self.config.integrate_inplace(vel, CONTROL_DT)
+        qdot = (self.config.q - q0) / CONTROL_DT
+        residual = np.linalg.norm(self.config.get_transform_frame_to_world("brush_tip", "site").translation() - ws) * 1000
+        return self.config.q[:7] + self.lag * qdot[:7], residual
+
+
+def close(cur, strokes, dips, failures):
+    """At the end of a segment: its stroke or dip entry for the execution result, and any failures."""
+    seg = cur["seg"]
+    if seg["kind"] == "paint":
+        err = cur["err"] or [0.0]
+        entry = {"stroke": seg["stroke"], "touched": [round(cur["touch"][0], 3), round(cur["touch"][-1], 3)] if cur["touch"] else None,
+                 "contact_fraction": round(min(1.0, cur["touching"] / cur["planned"]), 3) if cur["planned"] else 0.0,
+                 "error_mm": {"mean": round(float(np.mean(err)), 2), "max": round(float(np.max(err)), 2)},
+                 "path": cur["path"][::5]}
+        strokes.append(entry)
+        if not cur["touch"]:
+            failures.append({"t": cur["t0"], "kind": "no_contact", "stroke": seg["stroke"], "detail": "the brush never touched"})
+        elif entry["error_mm"]["max"] > ERROR_LIMIT_MM:
+            failures.append({"t": cur["t0"], "kind": "tracking", "stroke": seg["stroke"], "detail": f"max error {entry['error_mm']['max']} mm"})
+    elif seg["kind"] == "dip":
+        reached = bool(cur["min_z"] <= TOUCH_MM)
+        dips.append({"paint": seg["paint"], "t": cur["t0"], "reached": reached})
+        if not reached:
+            failures.append({"t": cur["t0"], "kind": "missed_dip", "detail": f"{seg['paint']}: {cur['min_z']:.1f} mm short"})
+
+
+def follow(toolpath, model, until):
+    """Run the arm along the toolpath. Returns the execution result's parts and the logged joint motion."""
+    data = mujoco.MjData(model)
+    mujoco.mj_resetDataKeyframe(model, data, 0)
+    control = Controller(model, data.qpos.copy())
+    timeline = Timeline(toolpath)
+    tip_id = model.site("brush_tip").id
+    canvas, palette = toolpath["studio"]["canvas"], toolpath["studio"]["palette"]
+
+    _, _, _, ws, rot = timeline.at(0.0)              # start at rest, at the first target
+    data.ctrl[:7], _ = control.solve(ws, rot, iters=300)
+    data.qpos[:] = control.config.q
+    mujoco.mj_forward(model, data)
+
+    strokes, dips, failures, motion = [], [], [], []
+    cur, holding, held = None, False, 0.0
+    t, tt, step = 0.0, 0.0, 0                       # t: the arm's time; tt: the toolpath's time
+    end = min(timeline.end, until or timeline.end)
+    while tt <= end:
+        seg, idx, local, ws, rot = timeline.at(tt)
+        if cur is None or cur["idx"] != idx:
+            if cur:
+                close(cur, strokes, dips, failures)
+            cur = {"idx": idx, "seg": seg, "t0": round(t, 3), "touch": [], "planned": 0, "touching": 0, "err": [],
+                   "path": [], "min_z": 1e9, "unreachable": False}
+            if seg["kind"] != "travel":              # hold at the start of a stroke or dip until the arm settles
+                tt, holding, held = seg["points"][0][0], True, 0.0
+                seg, idx, local, ws, rot = timeline.at(tt)
+
+        data.ctrl[:7], residual = control.solve(ws, rot)
+        for _ in range(PHYSICS_PER_CONTROL):
+            mujoco.mj_step(model, data)
+        achieved = data.site_xpos[tip_id].copy()
+
+        if residual > UNREACHABLE_MM and seg["kind"] != "travel" and not cur["unreachable"]:   # in travel it only trails the swing
+            cur["unreachable"] = True
+            failures.append({"t": round(t, 3), "kind": "unreachable", "detail": f"IK residual {residual:.1f} mm",
+                             **({"stroke": seg["stroke"]} if seg["kind"] == "paint" else {})})
+        if seg["kind"] == "paint":
+            here = from_ws(canvas, achieved)
+            if local[2] == 0:                        # the plan says the brush touches here
+                cur["planned"] += 1
+                cur["err"].append(float(np.linalg.norm(here - local)))
+            if here[2] <= TOUCH_MM:
+                cur["touching"] += 1
+                cur["touch"].append(t)
+                cur["path"].append([round(t, 3), *(round(float(v), 2) for v in here)])
+        elif seg["kind"] == "dip":
+            cur["min_z"] = min(cur["min_z"], from_ws(palette, achieved)[2])
+        if step % LOG_EVERY == 0:
+            motion.append((t, data.qpos.copy()))
+
+        if holding and np.linalg.norm(achieved - ws) * 1000 > SETTLE_MM and held < MAX_SETTLE:
+            held += CONTROL_DT
+        else:
+            holding, tt = False, tt + CONTROL_DT
+        t, step = t + CONTROL_DT, step + 1
+    if cur:
+        close(cur, strokes, dips, failures)
+    return strokes, dips, failures, motion, {"arm_seconds": round(t, 2), "toolpath_seconds": round(min(tt, end), 2),
+                                             "complete": end >= timeline.end}
+
+
+# --- recording and results ---------------------------------------------------------------------
+
+def record(out_rrd, scene, model, motion, strokes, toolpath, pal):
+    """A Rerun recording: the robot from its MJCF scene, its joints over arm_time, and each painted mark."""
+    rr.init("move-with-claude-painting")
+    rr.save(out_rrd)
+    rr.send_blueprint(rrb.Blueprint(rrb.Spatial3DView(origin="/", name="Studio", time_ranges=[rrb.VisibleTimeRange(
+        "arm_time", start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRangeBoundary.cursor_relative())])))  # marks stay visible
+    tree = rr.mjcf.MjcfTree.from_file_path(scene)
+    tree.log_to_recording()
+    times = [t for t, _ in motion]
+    for joint in tree.joints():
+        if joint.joint_type in ("hinge", "slide"):
+            adr = model.jnt_qposadr[model.joint(joint.name).id]
+            rr.send_columns(f"transforms/{joint.name}", indexes=[rr.TimeColumn("arm_time", duration=times)],
+                            columns=joint.compute_transform_columns([float(q[adr]) for _, q in motion], clamp=False))
+    canvas = toolpath["studio"]["canvas"]
+    brush_paint = {s["stroke"]: (s["brush"], s["paint"]) for s in toolpath["segments"] if s["kind"] == "paint"}
+    for s in strokes:                                # one entity, each mark at the time the brush lifted
+        if s["path"]:
+            brush, paint = brush_paint[s["stroke"]]
+            rr.set_time("arm_time", duration=s["touched"][1])
+            pts = [to_ws(canvas, x, y, 0) - np.array(canvas["normal"]) * 0.0005 for _, x, y, _ in s["path"]]
+            rr.log("painted", rr.LineStrips3D([pts], radii=pal["brushes"][brush]["size"] / 2000,
+                                               colors=[rgb(pal["paints"][paint]["color"])]))
+
+
+def summarize(strokes, dips, failures, timing):
+    touched = [s for s in strokes if s["touched"]]
+    return {**timing, "strokes": len(strokes), "strokes_touched": len(touched),
+            "contact_fraction_mean": round(float(np.mean([s["contact_fraction"] for s in strokes])), 3) if strokes else 0,
+            "error_mm_mean": round(float(np.mean([s["error_mm"]["mean"] for s in touched])), 2) if touched else 0,
+            "error_mm_max": round(max((s["error_mm"]["max"] for s in strokes), default=0), 2),
+            "dips": len(dips), "dips_reached": sum(d["reached"] for d in dips), "failures": len(failures)}
+
+
+def run(toolpath, pal, until, out_rrd, source):
+    """Follow the toolpath, record it for Rerun, and return the execution result."""
+    model, scene = build_scene(toolpath, pal)
+    strokes, dips, failures, motion, timing = follow(toolpath, model, until)
+    record(out_rrd, scene, model, motion, strokes, toolpath, pal)
+    return {"execution": "1.0", "source": {"toolpath": source, **toolpath["source"]},
+            "robot": {"name": ROBOT, "simulated": True}, "strokes": strokes, "dips": dips,
+            "failures": failures, "summary": summarize(strokes, dips, failures, timing)}
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("toolpath")
+    ap.add_argument("execution")
+    ap.add_argument("rrd")
+    ap.add_argument("--until", type=float, help="stop after this many seconds of the toolpath")
+    a = ap.parse_args()
+    tp = json.load(open(a.toolpath))
+    result = run(tp, json.load(open(tp["source"]["pal"])), a.until, a.rrd, a.toolpath)
+    Path(a.execution).write_text(json.dumps(result, separators=(",", ":")))
+    s = result["summary"]
+    print(f"{s['arm_seconds']} s of arm time ({'complete' if s['complete'] else 'partial'}): "
+          f"{s['strokes_touched']}/{s['strokes']} strokes touched, contact {s['contact_fraction_mean']:.0%}, "
+          f"error mean {s['error_mm_mean']} mm, max {s['error_mm_max']} mm; "
+          f"dips {s['dips_reached']}/{s['dips']}; {s['failures']} failures. {a.execution}, {a.rrd}")

@@ -1,5 +1,5 @@
 # docker compose run --rm --service-ports capture scans/<file> --view
-name: capture
+name: move-with-claude
 services:
   capture:
     build: .

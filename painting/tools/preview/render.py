@@ -63,9 +63,12 @@ def render(doc, px_per_mm=2.5):
                 cr.fill()
             else:
                 size = brush["size"]
-                x, y = s["at"] if s["type"] == "dab" else (0, 0)
-                dx, dy = size * 0.45 * math.cos(math.radians(s.get("angle", 0))), size * 0.45 * math.sin(math.radians(s.get("angle", 0)))
-                pts = s["path"] if s["type"] == "stroke" else [[x - dx, y - dy], [x + dx, y + dy]]
+                if s["type"] == "stroke":
+                    pts = s["path"]
+                else:                                # a dab: 0.9 brush widths along its angle
+                    (x, y), a = s["at"], math.radians(s.get("angle", 0))
+                    dx, dy = 0.45 * size * math.cos(a), 0.45 * size * math.sin(a)
+                    pts = [[x - dx, y - dy], [x + dx, y + dy]]
                 cr.set_line_width(size)
                 cr.set_line_cap(cairo.LINE_CAP_BUTT)  # this renderer's choice: see the top of this file
                 cr.set_line_join(cairo.LINE_JOIN_ROUND)
