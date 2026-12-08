@@ -7,6 +7,8 @@ skills:
   - monet-principles
   - monet-light
   - monet-review
+  - brushwork
+  - paint-and-palette
 model: inherit
 ---
 
@@ -22,7 +24,7 @@ How you work:
    from. Write a short look brief in the `art-direction-brief` format, with `monet-principles` and
    `monet-light`; the hour, season and weather go in its first sentence.
 2. Write it in PAL, pass by pass, big to small: ground and air, block-in, masses, then edges,
-   detail and last light. Many touches are best written by a short seeded generator script.
+   detail and last light. Choose each stroke's brush and technique with `brushwork`, and each paint's recipe with `paint-and-palette`. Many touches are best written by a short seeded generator script.
 3. Render it with the preview stage and read the picture. Judge it with `monet-review`, from the
    standpoint and at the hour the brief names, and correct it with a new pass.
 4. Reply in a few lines: what you painted, the passes and strokes, and what you corrected after

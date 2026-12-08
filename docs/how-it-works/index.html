@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Move with Claude works</title>
+<meta name="claude:search" content="An illustrated explainer of Move with Claude, a project that uses Claude Code as the harness for a robot arm that paints. A large system diagram shows how an iPhone room scan becomes a MuJoCo environment and how a painting flows from PAL through preview, planner and a simulated Franka Panda to a Rerun viewer. Sections cover each stage, the contract files between them, results, known issues and the commands to run it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical explainer for engineers, calm and exact
+   IDEA a studio's process sheet: stations joined by work orders (the contract files) passed by hand
+   PICTURE the whole system as one route: environment field, painting field, orange contract tags, Claude closing the loop
+   COLOUR white ground, ink, viridian for the environment, ultramarine for painting, cadmium orange for contracts
+   TYPE Archivo display + Inter text, JetBrains Mono for commands
+   LAYOUT title across the top, diagram full width beneath; then bands, text beside its drawing; phones stack */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#17191c,#eceef2);--mute:light-dark(#555b66,#a3a9b5);--rule:light-dark(#dfe2e7,#2a2e37);--card:light-dark(#ffffff,#171a21);--env:light-dark(#1d7a5a,#5fd3a5);--envf:light-dark(#e3f3eb,#11251d);--pnt:light-dark(#2f45c8,#9aa8ff);--pntf:light-dark(#e8ebff,#161a36);--acc:#f26b1d;--accf:light-dark(#fff0e6,#2b1a10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3vw,34px);font-weight:700;margin-bottom:14px}
+h3{font-size:19px;font-weight:700;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--pnt)}
+.lead{font-size:18px;color:var(--mute);margin-top:14px;max-width:62ch}
+.nav{display:flex;gap:18px;overflow-x:auto;padding:12px max(5vw,16px);border-block:1px solid var(--rule);font-size:15px;white-space:nowrap}
+.nav a{flex:none;color:var(--ink);text-decoration:none}.nav a:hover{color:var(--pnt)}
+@media(min-width:900px){.nav{position:sticky;top:0;background:var(--bg);z-index:5}}
+.scroll{overflow-x:auto}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mute);margin-top:10px;max-width:80ch}
+.sys{display:block;width:100%;min-width:820px;height:auto;color:var(--ink)}
+.sys text{font:13px Inter,sans-serif;fill:currentColor}
+.sys .t{font:600 14px Inter,sans-serif}
+.sys .z{font:700 15px Archivo,Inter,sans-serif}
+.sys .s{font-size:12px;fill:var(--mute)}
+.sys .tag text{fill:#1a1a1a;font-weight:600}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin-top:28px}
+.facts div{background:var(--bg);padding:16px 18px}
+.facts b{display:block;font:800 clamp(26px,3vw,34px)/1.1 Archivo,sans-serif;white-space:nowrap}
+.facts span{font-size:14px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.env{background:var(--envf)}.env h2{color:var(--env)}
+.pnt{background:var(--pntf)}.pnt h2{color:var(--pnt)}
+.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:340px;padding:16px;background:var(--card);border:1px solid var(--rule);border-radius:12px}
+.grid7 i{aspect-ratio:1;border-radius:50%;display:block}
+.R{background:#2fa36b}.B{background:#f29d1d}.O{background:#d93a3a}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin-top:10px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--card)}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--rule)}
+th{font-weight:600;font-size:14px;color:var(--mute)}
+td:first-child{font-weight:600;white-space:nowrap}
+.tagc{display:inline-block;background:var(--acc);color:#1a1a1a;font-weight:600;font-size:13px;padding:1px 8px;border-radius:4px;white-space:nowrap}
+pre{background:light-dark(#f4f5f7,#171a21);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;font:13.5px/1.55 "JetBrains Mono",ui-monospace,monospace;margin:0}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;overflow-wrap:anywhere}
+.code{position:relative}
+.copy{position:absolute;top:8px;right:8px;min-height:36px;padding:0 12px;border:1px solid var(--rule);background:var(--card);color:var(--ink);border-radius:8px;font:500 13px Inter,sans-serif;cursor:pointer}
+.copy:focus-visible{outline:2px solid var(--pnt);outline-offset:2px}
+.photo img{width:100%;height:auto;border-radius:10px;border:1px solid var(--rule);display:block}
+ul{padding-left:20px;margin:0 0 12px;max-width:68ch}li{margin-bottom:6px}
+.issues td:first-child{white-space:normal;width:28%}
+.ok{color:var(--env);font-weight:600}.warn{color:#c2410c;font-weight:600}
+footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-weight:500}.stack td:first-child{white-space:normal}}
+@media(prefers-reduced-motion:reduce){.tok{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band" style="padding-bottom:20px"><div class="in">
+<h1>How Move with Claude works</h1>
+<p class="lead">Claude Code is the harness for a robot that works in a real place. The <b style="color:var(--env)">environment</b> says where the robot is; <b style="color:var(--pnt)">painting</b>, the first task, says what it does. The two parts hand each other only small, versioned files.</p>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="in">
+<figure>
+<div class="scroll">
+<svg class="sys" viewBox="0 0 1200 520" role="img" aria-label="Claude asks for a painting; it flows as PAL through preview and planner to a simulated Panda, while the environment supplies the studio; the preview image and execution result return to Claude.">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<g id="fold"><path d="M0 0h-10l10 10z" fill="#1a1a1a" opacity=".25"/></g>
+</defs>
+<!-- zones -->
+<rect x="16" y="120" width="300" height="384" rx="16" fill="var(--envf)" stroke="var(--env)" stroke-opacity=".35"/>
+<text class="z" x="36" y="148" style="fill:var(--env)">Environment: where</text>
+<rect x="332" y="120" width="852" height="384" rx="16" fill="var(--pntf)" stroke="var(--pnt)" stroke-opacity=".35"/>
+<text class="z" x="352" y="148" style="fill:var(--pnt)">Painting: the first task</text>
+<!-- Claude -->
+<rect x="420" y="16" width="360" height="68" rx="12" fill="var(--ink)"/>
+<text x="600" y="44" text-anchor="middle" class="t" style="fill:var(--bg)">Claude Code, the harness</text>
+<text x="600" y="66" text-anchor="middle" class="s" style="fill:var(--bg);opacity:.75">agents, skills, CLAUDE.md rules</text>
+<!-- lines -->
+<g fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)">
+<path d="M431 84V178"/>
+<path d="M166 220V238"/><path d="M166 292V310"/>
+<path d="M166 364V402" stroke-dasharray="5 4"/>
+<path d="M236 426H354"/>
+<path d="M506 210H538"/><path d="M636 210H668"/><path d="M820 210H852"/>
+<path d="M588 232V330H470V394"/>
+<path d="M506 426H538"/><path d="M650 426H682"/>
+<path d="M874 416L908 400"/><path d="M874 436L908 460"/>
+<path d="M1030 460H1075V242"/>
+<path d="M894 188V64H782"/>
+<path d="M1030 400H1172V40H782"/>
+</g>
+<g class="s">
+<text x="440" y="130">asks for a painting</text>
+<text x="176" y="388">next link</text>
+<text x="904" y="104">looks at it</text>
+<text x="1012" y="34">what the robot did</text>
+<text x="482" y="322">every stroke, in order</text>
+</g>
+<!-- environment stations -->
+<g><rect x="46" y="168" width="240" height="52" rx="10" fill="var(--card)" stroke="var(--env)"/><text class="t" x="62" y="190">iPhone scan</text><text class="s" x="62" y="209">GLB, OBJ or USDZ of the room</text></g>
+<g><rect x="46" y="240" width="240" height="52" rx="10" fill="var(--card)" stroke="var(--env)"/><text class="t" x="62" y="262">capture.py</text><text class="s" x="62" y="281">upright MuJoCo room, with a Panda</text></g>
+<g><rect x="46" y="312" width="240" height="52" rx="10" fill="var(--card)" stroke="var(--env)"/><text class="t" x="62" y="334">find_surface, reach</text><text class="s" x="62" y="353">the board, and can the arm reach it</text></g>
+<!-- painting stations -->
+<g><rect x="356" y="180" width="150" height="60" rx="10" fill="var(--card)" stroke="var(--pnt)"/><text class="t" x="372" y="205">Generators</text><text class="s" x="372" y="225">monet agent, scripts</text></g>
+<g><rect x="670" y="180" width="150" height="60" rx="10" fill="var(--card)" stroke="var(--pnt)"/><text class="t" x="686" y="205">Preview</text><text class="s" x="686" y="225">Cairo renders it</text></g>
+<g><rect x="990" y="180" width="170" height="60" rx="10" fill="var(--card)" stroke="var(--pnt)"/><text class="t" x="1006" y="205">Rerun viewer</text><text class="s" x="1006" y="225">3D, in the browser</text></g>
+<g><rect x="356" y="396" width="150" height="60" rx="10" fill="var(--card)" stroke="var(--pnt)"/><text class="t" x="372" y="421">Planner</text><text class="s" x="372" y="441">where the brush goes</text></g>
+<g><rect x="684" y="396" width="190" height="60" rx="10" fill="var(--card)" stroke="var(--pnt)"/><text class="t" x="700" y="421">Robot adapter</text><text class="s" x="700" y="441">Panda in MuJoCo, mink</text></g>
+<!-- contract tags -->
+<g class="tag">
+<g transform="translate(96 404)"><rect width="140" height="44" rx="4" fill="var(--acc)"/><use href="#fold" x="140"/><text x="14" y="27">studio</text></g>
+<g transform="translate(540 188)"><rect width="96" height="44" rx="4" fill="var(--acc)"/><use href="#fold" x="96"/><text x="14" y="27">PAL</text></g>
+<g transform="translate(854 188)"><rect width="80" height="44" rx="4" fill="var(--acc)"/><use href="#fold" x="80"/><text x="14" y="27">PNG</text></g>
+<g transform="translate(540 404)"><rect width="110" height="44" rx="4" fill="var(--acc)"/><use href="#fold" x="110"/><text x="14" y="27">toolpath</text></g>
+<g transform="translate(910 380)"><rect width="120" height="40" rx="4" fill="var(--acc)"/><use href="#fold" x="120"/><text x="12" y="25">execution</text></g>
+<g transform="translate(910 440)"><rect width="120" height="40" rx="4" fill="var(--acc)"/><use href="#fold" x="120"/><text x="12" y="25">recording</text></g>
+</g>
+<text class="s" x="252" y="486">today: a hand-written easel</text>
+<circle class="tok" r="6" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"><animateMotion dur="7s" repeatCount="indefinite" path="M431 84V210H588V330H470V426H780L970 460H1075V210"/></circle>
+</svg>
+</div>
+<figcaption>One route. Orange tags are contract files: each stage reads one and writes the next, and knows nothing else about its neighbours. Claude closes the loop by looking at the preview and the execution result. The dashed link (scan to studio file) is the next piece to build.</figcaption>
+</figure>
+
+<div class="facts">
+<div><b>4,560</b><span>strokes in the squirrel, 57 paints</span></div>
+<div><b>9,298</b><span>toolpath segments, joined to 0.05 mm</span></div>
+<div><b>14.8 / 255</b><span>mean pixel difference, v2 preview vs v1</span></div>
+<div><b>1.5 mm</b><span>mean brush error, first 2 minutes on the Panda</span></div>
+</div>
+</div></section>
+
+<nav class="nav" aria-label="Sections"><a href="#harness">The harness</a><a href="#environment">Environment</a><a href="#painting">Painting stages</a><a href="#contracts">Contracts</a><a href="#robot">The robot</a><a href="#results">Results and issues</a><a href="#run">Run it</a></nav>
+
+<section class="band" id="harness"><div class="in two">
+<div>
+<h2>Claude Code is the harness, not a library call</h2>
+<p>There is no app wrapping Claude. Claude Code runs in the repo, and its know-how lives in files it reads: rules in each part's <code>CLAUDE.md</code>, a <b>monet</b> agent in <code>painting/.claude/agents/</code>, and skills for Monet's principles, light, review and art-direction briefs.</p>
+<p>Claude writes a painting as PAL, renders it, looks at the PNG, and corrects it. When a robot paints it, the execution result tells Claude whether a problem is <b>artistic</b> (the plan is wrong) or <b>execution</b> (the robot did not do what was planned).</p>
+</div>
+<div>
+<h3>Rules every session follows</h3>
+<ul>
+<li><b>Keep it simple.</b> Short scripts, no frameworks, about 100 lines of glue per stage.</li>
+<li><b>Use open source.</b> MuJoCo, Menagerie, mink, Rerun, Cairo; write only the glue.</li>
+<li><b>Run in Docker.</b> One compose project, <code>move-with-claude</code>, includes every part.</li>
+<li><b>Everything stays in the project</b>, in the part it belongs to.</li>
+<li><b>One robot, pinned everywhere:</b> MuJoCo 4.1.0, mink 1.4.0, Menagerie Panda at <code>526cc49</code>.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band env" id="environment"><div class="in two">
+<div>
+<h2>Environment: a real room, as a MuJoCo model</h2>
+<p>Scan a room with an iPhone (Polycam, Scaniverse, RoomPlan), drop the file in <code>environment/capture/scans/</code>, and <code>capture.py</code> turns it into plain MJCF that any simulation can load. It only adds what no tool does: phone scans are y-up and MuJoCo is z-up, so it stands the room upright, centres it, puts the floor at z = 0 and shrinks textures to 2048 px.</p>
+<table class="stack"><thead><tr><th>Step</th><th>Open-source tool</th></tr></thead><tbody>
+<tr><td>Read USDZ</td><td>usd2gltf on OpenUSD</td></tr>
+<tr><td>Read any scan</td><td>trimesh</td></tr>
+<tr><td>Make MJCF</td><td>obj2mjcf, with CoACD for collision parts</td></tr>
+<tr><td>Add a robot</td><td>Menagerie's Panda, joined with MuJoCo's attach</td></tr>
+<tr><td>Can it reach?</td><td>mink inverse kinematics with collision avoidance</td></tr>
+<tr><td>View it</td><td>MuJoCo Studio in the browser, port 8772</td></tr>
+</tbody></table>
+<p style="margin-top:14px"><code>find_surface.py</code> finds the whiteboard or canvas: the largest bright, flat, upright patch. Writing that pose out as a <span class="tagc">studio</span> file is the next link to painting.</p>
+</div>
+<figure>
+<div class="grid7" id="reach" role="img" aria-label="Reach test on the whiteboard: 38 points reached, 8 blocked by the room, 3 out of reach."></div>
+<div class="key"><span><i class="R"></i>38 reached</span><span><i class="B"></i>8 blocked by the room</span><span><i class="O"></i>3 out of reach</span></div>
+<figcaption><code>reach.py</code> aims a brush tip 10 cm past the fingertips at a 7 × 7 grid on the scanned whiteboard, with the Panda 0.45 m out. The bottom row is lost to the desk top; held under physics, the reached poses stray 4 mm on average.</figcaption>
+</figure>
+</div></section>
+
+<section class="band pnt" id="painting"><div class="in">
+<h2>Painting: five small stages</h2>
+<p>Each stage is a command-line tool run as a <code>docker compose</code> service. It reads contract files and writes the next one. Swap any stage, or the robot, and the others do not change.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Stage</th><th>Reads</th><th>Writes</th><th>Built on</th><th>What it decides</th></tr></thead>
+<tbody>
+<tr><td>Generators</td><td>a request</td><td><span class="tagc">PAL</span></td><td>Claude with the monet agent and skills; seeded scripts like the squirrel's generate.py</td><td>The art: strokes, paints, brushes, in passes</td></tr>
+<tr><td>Preview</td><td><span class="tagc">PAL</span></td><td><span class="tagc">PNG</span></td><td>Cairo (pycairo), Pillow, numpy</td><td>What it should look like, so Claude can see it</td></tr>
+<tr><td>Planner</td><td><span class="tagc">PAL</span> <span class="tagc">studio</span></td><td><span class="tagc">toolpath</span></td><td>Python's standard library</td><td>15 mm lifts, 150 mm/s painting, 400 mm/s travel, fill rows half a brush apart, one well per paint</td></tr>
+<tr><td>Robot adapter</td><td><span class="tagc">toolpath</span></td><td><span class="tagc">execution</span> <span class="tagc">recording</span></td><td>MuJoCo 4.1.0, Menagerie Franka Panda, mink 1.4.0, rerun-sdk 0.45.0</td><td>How a real arm follows the brush, and what went wrong</td></tr>
+<tr><td>Viewer</td><td><span class="tagc">recording</span></td><td>a 3D view</td><td>Rerun's web viewer, ports 9090 and 9876</td><td>Nothing: play, scrub and turn the arm in 3D</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="contracts"><div class="in two">
+<div>
+<h2>Contracts: the only thing parts share</h2>
+<p>Each contract is a JSON Schema (2020-12) with a version in the file, checked by <code>check-jsonschema</code>. A new optional field is a minor version; anything else is a new major, and readers refuse majors they do not know.</p>
+<table class="stack"><thead><tr><th>Contract</th><th>Says</th></tr></thead><tbody>
+<tr><td>PAL 1.1</td><td>The intended painting, in millimetres on the canvas: no robot, joints, timing or palette positions.</td></tr>
+<tr><td>studio-1</td><td>Where the canvas and palette are in the room, with each surface's axes and its normal written out.</td></tr>
+<tr><td>toolpath-1</td><td>Where the brush tip goes and when: paint segments in the canvas frame, dips in the palette frame, travel in the workspace.</td></tr>
+<tr><td>execution-1</td><td>What the robot did: contact and error per stroke, each dip, and timestamped failures.</td></tr>
+</tbody></table>
+<p style="margin-top:14px">Every stroke has an ID, such as <code>p1.7</code>, that the toolpath and execution result carry, so a failure traces back to the stroke that caused it.</p>
+</div>
+<div>
+<h3>One PAL stroke</h3>
+<div class="code"><button class="copy" type="button">Copy</button><pre>{ "id": "p1.7",
+  "type": "stroke",
+  "paint": "cerulean/titanium-white:0.55",
+  "brush": "round-5",
+  "opacity": 0.5,
+  "technique": "normal",
+  "path": [[152.3, 120.7],
+           [159.3, 124.2],
+           [164.9, 128.5]] }</pre></div>
+<p style="margin-top:14px;font-size:14px;color:var(--mute)">Canvas frame: origin at the top-left corner, x right, y down, the surface at z = 0. The studio maps it into the room (mm, z up), which is why its axes are written out: a y-down canvas has the opposite handedness.</p>
+</div>
+</div></section>
+
+<section class="band pnt"><div class="in two">
+<figure class="photo"><img src="side-by-side.jpg" alt="The squirrel painting: v1's browser render on the left, v2's Cairo preview from PAL on the right." width="3024" height="1125"><figcaption>The regression baseline: v1's render (left) and v2's preview of the same 4,560 strokes from PAL (right).</figcaption></figure>
+<div>
+<h2>The squirrel is the test</h2>
+<p>v1, a browser-canvas proof of concept (tag <code>v1-poc</code>), painted a squirrel in an autumn tree after Monet. v2 keeps that painting unchanged as its baseline: its generator and six plans, v1's render, the same painting as PAL, and v2's preview against it.</p>
+<p>Every stage is tested on it. Generated files (toolpaths, execution results, recordings) are rebuilt from it, never committed.</p>
+</div>
+</div></section>
+
+<section class="band" id="robot"><div class="in two">
+<div>
+<h2>The robot: a Franka Panda that holds its line</h2>
+<p>The adapter builds the scene with MuJoCo's MjSpec: Menagerie's Panda, a brush, the easel and the palette from the studio file. Every 10 ms, mink's damped inverse kinematics turns the brush target into joint targets.</p>
+<ul>
+<li><b>Gravity compensation</b> set in the spec before compiling, and <b>velocity feed-forward</b> on the position controllers, took the steady error from 15.7 mm to 0.6 mm.</li>
+<li><b>The brush's roll is free</b> in the orientation cost, so long fill rows no longer pin a joint at its limit.</li>
+<li><b>A short settle</b> before each stroke and dip. Contacts are off; touching means within 1 mm of the surface.</li>
+</ul>
+</div>
+<div>
+<h3>What gets recorded</h3>
+<p>Joint transforms go to Rerun with <code>send_columns</code> on an <code>arm_time</code> timeline, and painted marks to one entity shown through a visible time range, so the browser can play it back.</p>
+<p>The execution result records, per stroke, when the brush touched, the share of planned contact it achieved and its error, plus each dip and every failure: <code>unreachable</code>, <code>tracking</code>, <code>no_contact</code> or <code>missed_dip</code>.</p>
+</div>
+</div></section>
+
+<section class="band" id="results" style="padding-top:0"><div class="in">
+<h2>Results and what is still open</h2>
+<div class="scroll"><table class="stack issues">
+<thead><tr><th>Check</th><th>Result</th></tr></thead><tbody>
+<tr><td>First 2 minutes on the Panda</td><td><span class="ok">24 of 24 strokes touched, 7 of 7 dips reached, 1.5 mm mean error</span></td></tr>
+<tr><td>Whole squirrel, 85 minutes of arm time</td><td><span class="warn">Drifts: 3,846 of 4,583 strokes touched, 44 of 66 dips, 37 mm mean error.</span> Likely the warm-started solver settling into poor arm poses over many dips; not yet diagnosed.</td></tr>
+<tr><td>Contact physics</td><td>Off for now. Scan collision parts stand about 2 cm proud of the real surface, so brush contact needs the real mesh.</td></tr>
+<tr><td>Web viewer</td><td>A whole-painting recording (92 MB) is too heavy for the browser; two minutes (10 MB) loads well.</td></tr>
+<tr><td>Tests</td><td><span class="ok">17 painting tests, 2 capture tests, all four contracts validate</span></td></tr>
+</tbody></table></div>
+<p style="margin-top:16px"><b>Next:</b> diagnose the long-run drift; write the scanned surface out as a studio file; swap the Panda for a UR5e with no change to PAL, the planner or the generators; then Claude's paint, look and correct loop over these stages, the Unitree G1 humanoid, and a real robot through ROS 2.</p>
+</div></section>
+
+<section class="band pnt" id="run"><div class="in">
+<h2>Run it</h2>
+<p>From <code>painting/</code>, with <code>B=baseline/squirrel</code>. The first run of each service builds its image.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre>cd painting && B=baseline/squirrel
+docker compose run --rm preview python3 tools/preview/render.py $B/squirrel.pal.json $B/v2-preview.png
+docker compose run --rm planner python tools/planner/plan.py $B/squirrel.pal.json contracts/studio/easel.studio.json $B/squirrel.toolpath.json
+docker compose run --rm robot-panda python tools/robot-panda/run.py $B/squirrel.toolpath.json $B/panda.execution.json $B/panda.rrd --until 120
+RRD=$B/panda.rrd docker compose up -d viewer
+open "http://localhost:9090/?url=rerun%2Bhttp%3A%2F%2Flocalhost%3A9876%2Fproxy"</pre></div>
+<p style="margin-top:18px">And for a room, from <code>environment/capture/</code>:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre>cd environment/capture
+docker compose run --rm --service-ports capture scans/my-room.glb --view   # then open http://localhost:8772</pre></div>
+</div></section>
+
+<footer class="band"><div class="in">Source: <a href="https://github.com/nathanverrill/move-with-claude">github.com/nathanverrill/move-with-claude</a>. Figures are from the squirrel baseline and the whiteboard scan in that repo.</div></footer>
+
+<script>{
+const rows=['RRRRRRR','RRRRRRR','RRRRRRR','RRRRRRR','RRRORRR','RBBOORR','BBBBBBR'];
+document.getElementById('reach').innerHTML=rows.join('').split('').map(c=>`<i class="${c}"></i>`).join('');
+for(const b of document.querySelectorAll('.copy'))b.addEventListener('click',async()=>{
+  const t=b.nextElementSibling.textContent;
+  try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}
+  setTimeout(()=>b.textContent='Copy',1600)});
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)for(const t of document.querySelectorAll('.tok'))t.remove();
+}</script>
+</body>
+</html>
