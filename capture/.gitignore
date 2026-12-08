@@ -1,0 +1,4 @@
+out/
+scans/*
+!scans/README.md
+MUJOCO_LOG.TXT

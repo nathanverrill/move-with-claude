@@ -7,6 +7,7 @@ Each capability lives in its own folder:
 | Folder | What it is | Status |
 |---|---|---|
 | [`painting/`](painting/) | Painting: from strokes on a canvas to a robot arm with a brush | Working, in the browser |
+| [`capture/`](capture/) | Capture: a room scanned with an iPhone, as a MuJoCo model, with a robot arm's reach tested in it | Working, in the browser |
 
 More to come, such as drones and other things that move.
 

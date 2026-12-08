@@ -1,0 +1,12 @@
+# docker compose run --rm --service-ports capture scans/<file> --view
+name: capture
+services:
+  capture:
+    build: .
+    image: capture
+    working_dir: /capture
+    volumes:
+      - ./:/capture
+    entrypoint: ["python", "capture.py"]
+    ports:
+      - "127.0.0.1:8772:8772"   # MuJoCo Studio, this computer only

@@ -1,0 +1,29 @@
+<!-- The Franka Panda (MuJoCo Menagerie) on the desk in front of the whiteboard in the iPhone
+     scan scans/Whiteboard.glb, put together with MuJoCo's attach. Paths are inside the capture
+     container. Build the room first: python capture.py scans/Whiteboard.glb
+
+     Measured from the scan: the desk top is at z = 0.76 m; the whiteboard (find_surface.py) is
+     0.74 m wide and 0.84 m tall, leaning back 10 degrees. The Panda stands on the desk 0.45 m out
+     from the board's centre, facing it. -->
+<mujoco model="whiteboard-panda">
+  <option integrator="implicitfast"/>  <!-- the integrator Menagerie tunes the Panda for -->
+  <asset>
+    <model name="room" file="/capture/out/Whiteboard/Whiteboard/Whiteboard.xml"/>
+    <model name="panda" file="/menagerie/franka_emika_panda/panda.xml"/>
+  </asset>
+  <worldbody>
+    <light pos="0 0 3" dir="0 0 -1" directional="true"/>
+    <attach model="room" body="Whiteboard" prefix="room/"/>
+    <frame pos="-0.437 0.090 0.76" euler="0 0 58.1">
+      <attach model="panda" body="link0" prefix="panda/"/>
+    </frame>
+    <!-- The painting surface: x across it, y up it, z out of it into the room; size is half-width,
+         half-height. reach.py aims the brush at a grid of points on it. -->
+    <site name="surface" type="box" pos="-0.199 0.472 1.207" xyaxes="0.850 -0.528 0 0.092 0.148 0.985"
+          size=".371 .422 .002" rgba=".2 .6 1 .3"/>
+  </worldbody>
+  <keyframe>
+    <!-- Menagerie's home pose reaches through the board from here; this one is folded back, clear of it. -->
+    <key name="ready" qpos="0 -0.5 0 -2.5 0 2.0 0.785 0.04 0.04" ctrl="0 -0.5 0 -2.5 0 2.0 0.785 255"/>
+  </keyframe>
+</mujoco>
