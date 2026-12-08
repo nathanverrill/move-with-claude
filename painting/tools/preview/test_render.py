@@ -64,5 +64,19 @@ class SquirrelTest(unittest.TestCase):
         self.assertTrue(r > g > b and r > 150, (r, g, b))
 
 
+class DabAngleTest(unittest.TestCase):
+    def test_a_dab_points_where_its_angle_says(self):
+        def painted(angle):  # which of two spots, right of and below a dab at (50, 50), gets paint
+            doc = {"pal": "1.1", "canvas": {"width": 100, "height": 100, "ground": "#ffffff"},
+                   "paints": {"k": {"color": "#000000"}}, "brushes": {"b": {"shape": "round", "size": 20}},
+                   "passes": [{"id": "p1", "strokes": [{"id": "p1.1", "type": "dab", "paint": "k", "brush": "b",
+                                                        "at": [50, 50], "angle": angle}]}]}
+            surface, _ = render.render(doc, 1)
+            data, stride = surface.get_data(), surface.get_stride()
+            return [data[y * stride + x * 4] < 128 for x, y in ((68, 50), (50, 68))]
+        self.assertEqual(painted(0), [True, False])
+        self.assertEqual(painted(90), [False, True])
+
+
 if __name__ == "__main__":
     unittest.main()

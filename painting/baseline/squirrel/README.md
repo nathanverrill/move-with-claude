@@ -40,7 +40,7 @@ This is what a deterministic contract check adds over looking at a picture: it f
 - **Bristles.** v1 drew each stroke as many semi-transparent bristles with varied shade; Cairo draws one solid line. The same touches therefore cover more: the foliage is denser and the average colour warmer (157, 148, 128 against 145, 144, 134).
 - **Taper, paint load and ragged ends.** v1's round strokes tapered, faded along their length and ended unevenly; Cairo's are even.
 - **Soft fills.** v1 laid a fill as wavy rows of strokes; Cairo fills the rectangle, so the bands of sky, water and meadow have hard edges.
-- **Dabs.** v1 turned each dab at a random angle; Cairo's are horizontal, because PAL does not give a direction.
+- **Dabs.** v1's renderer turned each dab at a random angle. Direction is an artistic choice, so PAL 1.1 gives dabs an optional `angle`; the squirrel's two dabs have none, so they are horizontal.
 - **Dry brush** is shown as a dashed line, an approximation.
 
 None of this changes what the painting is. If a more painterly preview matters for judging work, MyPaint's brush engine is the candidate to evaluate.

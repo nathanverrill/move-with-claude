@@ -101,6 +101,7 @@
         "technique": { "enum": ["normal", "dry", "glaze"], "default": "normal" },
         "path": { "description": "stroke: the line the brush follows, through these points.", "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/point" } },
         "at": { "description": "dab: one short touch here.", "$ref": "#/$defs/point" },
+        "angle": { "description": "dab (PAL 1.1): the direction of the touch in degrees; 0 points along +x, 90 along +y (down the canvas). Default 0.", "type": "number", "default": 0 },
         "area": {
           "description": "fill: cover this rectangle.",
           "type": "object",
@@ -115,9 +116,9 @@
         }
       },
       "allOf": [
-        { "if": { "properties": { "type": { "const": "stroke" } } }, "then": { "required": ["path"], "properties": { "at": false, "area": false } } },
+        { "if": { "properties": { "type": { "const": "stroke" } } }, "then": { "required": ["path"], "properties": { "at": false, "area": false, "angle": false } } },
         { "if": { "properties": { "type": { "const": "dab" } } }, "then": { "required": ["at"], "properties": { "path": false, "area": false } } },
-        { "if": { "properties": { "type": { "const": "fill" } } }, "then": { "required": ["area"], "properties": { "path": false, "at": false } } }
+        { "if": { "properties": { "type": { "const": "fill" } } }, "then": { "required": ["area"], "properties": { "path": false, "at": false, "angle": false } } }
       ]
     }
   }

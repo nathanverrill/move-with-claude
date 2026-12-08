@@ -37,7 +37,7 @@ PAL describes **the intended painting**: what goes where, in which paint, with w
 | `passes` | In painting order. A pass has an `id`, an optional `name`, and its `strokes` in order. |
 | a stroke | `id` (unique; carried through every later stage), `type`, `paint` and `brush` (IDs), `opacity` (0-1, default 1), `technique` (`normal`, `dry` broken and scumbled, or `glaze` a thin veil; default `normal`). |
 | `type: stroke` | `path`: the line the brush follows, through two or more points; it curves smoothly through three or more. |
-| `type: dab` | `at`: one short touch at a point. |
+| `type: dab` | `at`: one short touch at a point; `angle` (PAL 1.1, optional): its direction in degrees, 0 along +x, 90 down the canvas; default 0. |
 | `type: fill` | `area`: cover a rectangle `{x, y, width, height}`, as a painter lays in a ground or a wash. How it is covered is up to whoever paints it. |
 
 ## Checking a document
@@ -50,4 +50,4 @@ docker compose run --rm pal-check <file.pal.json>
 
 ## Versions
 
-A new optional field is a minor version (`1.1`). Anything that would change how an existing document is read is a new major version, with a new schema file (`pal-2.schema.json`).
+A new optional field is a minor version: `1.1` added a dab's `angle`. Anything that would change how an existing document is read is a new major version, with a new schema file (`pal-2.schema.json`).

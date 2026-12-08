@@ -5,7 +5,7 @@
 Every stroke is drawn in order, with the paint's colour and the brush's size:
 - a fill is the rectangle;
 - a stroke is a smooth line through its points (Catmull-Rom, drawn as Bezier curves);
-- a dab is a short touch, 0.9 brush widths long.
+- a dab is a short touch, 0.9 brush widths long, in the direction of its angle.
 
 Round brushes have round ends and flat brushes square ones. Opacity is the paint's alpha; a glaze
 is a thin veil (x0.3) and a dry stroke is broken (dashed, x0.7). It prints what it drew, per pass
@@ -14,6 +14,7 @@ and by type.
 
 import argparse
 import json
+import math
 import sys
 from collections import Counter
 
@@ -62,7 +63,8 @@ def render(doc, px_per_mm=2.5):
             else:
                 size = brush["size"]
                 x, y = s["at"] if s["type"] == "dab" else (0, 0)
-                pts = s["path"] if s["type"] == "stroke" else [[x - size * 0.45, y], [x + size * 0.45, y]]
+                dx, dy = size * 0.45 * math.cos(math.radians(s.get("angle", 0))), size * 0.45 * math.sin(math.radians(s.get("angle", 0)))
+                pts = s["path"] if s["type"] == "stroke" else [[x - dx, y - dy], [x + dx, y + dy]]
                 cr.set_line_width(size)
                 cr.set_line_cap(cairo.LINE_CAP_ROUND if brush["shape"] == "round" else cairo.LINE_CAP_BUTT)
                 cr.set_line_join(cairo.LINE_JOIN_ROUND)
