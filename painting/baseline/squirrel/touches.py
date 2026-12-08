@@ -1,9 +1,9 @@
 """Building blocks for stroke-plan generators: scripts that write a painting's passes.
 
-A painting lives in painting/paintings/<date>-<name>/: its generate.py, the plans it
-writes into plans/, and the finished canvas. A generator imports this module:
+Copied from the v1 POC (painter/generate.py at tag v1-poc) so this generator runs on its
+own. A generator imports it:
 
-    from painter.generate import Generator, ellipse, stroke
+    from touches import Generator, ellipse, stroke
     g = Generator(seed=1872, width=600, height=450, out=Path(__file__).parent / "plans")
     lines = ["brush cerulean 60 0.9 flat", "wash 0 0 600 200"]
     lines += g.touches(["cadmium-yellow", "yellow-ochre"], 120, ellipse(300, 100, 120, 70), 5, length=(6, 12))

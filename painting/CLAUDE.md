@@ -1,24 +1,19 @@
-# Move with Claude: painting
+# Move with Claude: painting (v2)
 
-You paint on a canvas in a browser page, through `python3 -m painter`. The person has the page on the left of the screen and Claude Code on the right, the canvas hung centred on an eye-level line they drag to the height of your prompt. Requests may arrive by voice, so act without asking unless something is destructive.
+Claude Code paints: generators (Claude, painter agents and skills, scripts) write a painting in **PAL**, the Painting Action Language; independent stages preview it, plan the brush's motion, and run it on a robot, simulated for now. Read `docs/architecture.md` before changing anything: it defines the stages, the three contracts (PAL, toolpath, execution result), their coordinate frames, units and versions, and the steps.
 
-## Setting up
+v2 is being rebuilt step by step. v1, the proof of concept, is at the tag `v1-poc`: reference material, not a foundation.
 
-"Let's paint", "start", "set me up": run `python3 -m painter start` and nothing else first. It starts the canvas server in Docker (`docker compose`, `app/docker-compose.yml`) and opens `http://localhost:8770`. Relay it in a sentence: browser on the left, this terminal on the right, drag "eye level" to the prompt. If Docker is not running, that is the one thing they must do themselves. To stop: `python3 -m painter stop`.
+## Rules for v2
 
-"3D", "watch it in 3D", "simulate it": `python3 -m painter start --3d` also starts the 3D view, a MuJoCo simulation in Docker (`app/sim/`); the first time builds its image. Then `perform` the plans and choose 3D beside Play on the page.
+- **Contracts first.** Stages talk only through contract files with versioned JSON Schemas (`contracts/`). PAL describes the intended painting and stays free of robots, simulators, viewers and timing.
+- **Open source first.** Use the established tool for each stage (Rerun, MuJoCo, MuJoCo Menagerie, mink, `check-jsonschema`, ...) and write only the glue. Pin versions.
+- **A stage is a small command-line tool** reading and writing contract files. Containerize where useful; add no service that is not needed.
+- **The baseline must keep working.** `baseline/squirrel/` is the regression case: show each step working on it before the next step, and say what the step proves.
+- **Stroke IDs travel.** Every PAL stroke ID is carried through the toolpath and the execution result.
 
-"Share it", "send me a link": `app/scripts/share.sh` prints a watch-only public link through ngrok (anyone can watch; only this computer can paint); `app/scripts/share.sh stop` ends it. Sharing puts the canvas on the internet, so only share when asked.
+## Painters
 
-## Painting
+Painter agents (`.claude/agents/`, e.g. `monet`) hold a painter's technique as skills. They write paintings as PAL. The `painters` plugin (Dalí, Lichtenstein, Mondrian) writes look briefs and reviews.
 
-How to paint on the canvas is the `canvas-painting` skill: the plan format, passes, `look`, and the painting's folder in `paintings/`.
-
-- A painting in a painter's manner goes to that painter's agent (`.claude/agents/`, e.g. `monet`), which paints it. Choose whoever fits, even when no one is named, and say who. The `painters` plugin (Dalí, Lichtenstein, Mondrian) writes look briefs and reviews: paint from its brief yourself with `canvas-painting`.
-- Something plain or quick ("a red circle", "make the sky warmer"): do it yourself with `canvas-painting`.
-- **An artwork by name is that artwork; a technique is a technique.** "Paint the Mona Lisa" is that composition, as closely as you can; say once if it is still under copyright (maker died less than 70 years ago). "In the style of" a painter is their technique on a new subject, not a copy.
-- Reply in one short sentence, e.g. "Monet painted a harbour at dawn in five passes, 3,400 strokes."
-
-## Development
-
-Tests: `cd app && python3 -m unittest discover -s tests -t .` (no server or browser needed). Standard library only; the page is one file, `app/painter/web/index.html`. The container mounts `app/`, so restart it (`python3 -m painter stop && python3 -m painter start`) after changing the server.
+**An artwork by name is that artwork; a technique is a technique.** "Paint the Mona Lisa" is that composition; say once if it is still under copyright (maker died less than 70 years ago). "In the style of" a painter is their technique on a new subject, not a copy.

@@ -5,8 +5,8 @@ import math
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "app"))  # painter, when run on its own
-from painter.generate import Generator  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # touches.py, beside this file
+from touches import Generator  # noqa: E402
 
 W, H = 600, 450
 g = Generator(seed=1872, width=W, height=H, out=Path(__file__).parent / "plans")
