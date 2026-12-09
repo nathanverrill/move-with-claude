@@ -1,10 +1,10 @@
-"""Robot adapter: follow a toolpath with the Franka Panda (MuJoCo Menagerie) under MuJoCo physics,
-write the execution result, and record it all for Rerun.
+"""The Franka Panda (MuJoCo Menagerie) paints a PAL painting in a studio, under MuJoCo physics, recorded
+for Rerun's viewer. It plans the brush's motion (plan.py), follows it, and says how it went.
 
-    docker compose run --rm robot-panda python tools/robot-panda/run.py \\
-        <in.toolpath.json> <out.execution.json> <out.rrd> [--until SECONDS] [--room <room.xml>]
+    docker compose run --rm painting python tools/robot.py <in.pal.json> <studio.json> <out.rrd> \\
+        [--until SECONDS] [--room <room.xml>] [--seed 1]
 
-This adapter's choices, documented here rather than in any contract:
+A pass with `freedom` is realized first (realize.py), with the same seed as paint.py uses. Its choices:
 - The Panda stands where the studio says (`robot`: base and facing), holding a 20 cm brush in its
   hand; the brush tip is a site at its end. With --room (a room's MuJoCo model from the
   environment, environment/capture/), it stands in that room, which is shown but not collided
@@ -45,6 +45,9 @@ import mujoco
 import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
+
+from plan import plan
+from realize import realize
 
 PANDA = Path(os.environ["MENAGERIE"]) / "franka_emika_panda" / "panda.xml"
 ROBOT = f"Franka Emika Panda (MuJoCo Menagerie {os.environ['MENAGERIE_COMMIT'][:7]}), mink IK, MuJoCo {mujoco.__version__}"
@@ -342,8 +345,8 @@ def summarize(strokes, dips, failures, timing):
             "dips": len(dips), "dips_reached": sum(d["reached"] for d in dips), "failures": len(failures)}
 
 
-def run(toolpath, pal, until, out_rrd, source, room=None):
-    """Follow the toolpath, record it for Rerun, and return the execution result."""
+def run(toolpath, pal, until, out_rrd, room=None):
+    """Follow the toolpath, record it for Rerun, and return how it went."""
     model, scene = build_scene(toolpath, pal, room)
     strokes, dips, failures, motion, timing, pressing = follow(toolpath, model, until)
     if pressing:
@@ -351,24 +354,23 @@ def run(toolpath, pal, until, out_rrd, source, room=None):
         print(f"While touching: bend median {np.median(bend):.2f} mm (95% under {np.percentile(bend, 95):.2f}); "
               f"force as a real brush feels it median {np.median(f):.3f} N (95% under {np.percentile(f, 95):.3f}, max {f.max():.2f})")
     record(out_rrd, scene, model, motion, strokes, toolpath, pal)
-    return {"execution": "1.0", "source": {"toolpath": source, **toolpath["source"]},
-            "robot": {"name": ROBOT, "simulated": True}, "strokes": strokes, "dips": dips,
-            "failures": failures, "summary": summarize(strokes, dips, failures, timing)}
+    return {"robot": ROBOT, "strokes": strokes, "dips": dips, "failures": failures,
+            "summary": summarize(strokes, dips, failures, timing)}
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("toolpath")
-    ap.add_argument("execution")
+    ap.add_argument("pal")
+    ap.add_argument("studio")
     ap.add_argument("rrd")
-    ap.add_argument("--until", type=float, help="stop after this many seconds of the toolpath")
+    ap.add_argument("--until", type=float, help="stop after this many seconds of painting")
     ap.add_argument("--room", help="a room's MuJoCo model (from environment/capture/) to paint in")
+    ap.add_argument("--seed", type=int, default=1, help="realizes each pass's freedom; paint.py uses the same")
     a = ap.parse_args()
-    tp = json.load(open(a.toolpath))
-    result = run(tp, json.load(open(tp["source"]["pal"])), a.until, a.rrd, a.toolpath, a.room)
-    Path(a.execution).write_text(json.dumps(result, separators=(",", ":")))
+    doc = realize(json.load(open(a.pal)), a.seed)
+    result = run(plan(doc, json.load(open(a.studio))), doc, a.until, a.rrd, a.room)
     s = result["summary"]
     print(f"{s['arm_seconds']} s of arm time ({'complete' if s['complete'] else 'partial'}): "
           f"{s['strokes_touched']}/{s['strokes']} strokes touched, contact {s['contact_fraction_mean']:.0%}, "
           f"error mean {s['error_mm_mean']} mm, max {s['error_mm_max']} mm; "
-          f"dips {s['dips_reached']}/{s['dips']}; {s['failures']} failures. {a.execution}, {a.rrd}")
+          f"dips {s['dips_reached']}/{s['dips']}; {s['failures']} failures. {a.rrd}")

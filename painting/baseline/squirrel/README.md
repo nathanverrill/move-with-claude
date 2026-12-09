@@ -11,8 +11,8 @@ The regression case for painting v2. It is the v1 painting (tag `v1-poc`) exactl
 | `generate.py` | The generator that wrote the painting, the input to v2. It is seeded, so it writes the same plans every time. |
 | `touches.py` | The helpers it imports, copied from v1 (`painter/generate.py`) so it runs on its own. |
 | `plans/p1`-`p6` | The six passes in v1's stroke-plan format: 4,560 strokes. `p5`, the squirrel, was written by hand (restored from v1's canvas state); `p5-first-try` is the generator's undone first squirrel, not part of the painting. |
-| `squirrel.pal.json` | The same painting in PAL (step 1): written by `tools/pal/v1_to_pal.py`, checked with `docker compose run --rm schema-check --schemafile contracts/pal/pal.schema.json baseline/squirrel/squirrel.pal.json`, and matching v1's own canvas state stroke for stroke. |
-| `v2-preview.png` | The same painting rendered from `squirrel.pal.json` by the preview stage (step 2, MyPaint's brushes). |
+| `squirrel.pal.json` | The same painting in PAL (step 1): written by `tools/v1_to_pal.py`, checked against PAL's schema by the tests, and matching v1's own canvas state stroke for stroke. |
+| `v2-preview.png` | The same painting painted from `squirrel.pal.json` by `tools/paint.py` (MyPaint's brushes). |
 | `v1-v2-side-by-side.jpg` | v1's render (left) beside v2's preview (right). |
 | `v1-render.png` | v1's canvas as Claude saw it with `look`: 1500 x 1125 px for 600 x 450 mm. |
 | `v1-render.jpg` | The same, as shown in the READMEs. |
@@ -45,7 +45,7 @@ None of this changes what the painting is. v1 is not ground truth either: it was
 
 ## On the Panda (step 4)
 
-`squirrel.toolpath.json` (from the planner, not committed) is followed by a physics-simulated Franka Panda in MuJoCo, which writes `panda.execution.json` and a Rerun recording, `panda.rrd`.
+`tools/robot.py` has a physics-simulated Franka Panda in MuJoCo paint it on the easel studio, and records it for Rerun. The figures below were measured with the earlier rigid brush; with today's sprung brush the first 2 minutes touch every stroke at 1.3 mm mean error.
 
 **The first 2 minutes** of the toolpath:
 - every stroke touched the canvas (24 of 24), with 100% of planned contact;

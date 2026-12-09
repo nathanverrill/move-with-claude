@@ -1,6 +1,6 @@
 """Realize: an intention, with its freedom, becomes one painting. PAL in, PAL out.
 
-    docker compose run --rm planner python tools/realize/realize.py <in.pal.json> <out.pal.json> [--seed N]
+    docker compose run --rm painting python tools/realize.py <in.pal.json> <out.pal.json> [--seed N]
 
 A painter doesn't put a stroke at an exact point; they put it somewhere around there, a little
 heavier or lighter, a little longer or shorter, and the intention stays recognisable. A pass says how

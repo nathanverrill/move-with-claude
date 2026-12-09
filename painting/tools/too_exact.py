@@ -3,7 +3,7 @@ machine than a hand: the signs that make a painting look generated. Use it while
 intention before it is painted; taking stock is about the image, this is about the description. It
 reads the intention (PAL before realize), changes nothing, and is advice.
 
-    python3 tools/pal/too_exact.py <painting.pal.json>
+    docker compose run --rm painting python tools/too_exact.py <painting.pal.json>
 
 Per pass (one intention), with at least MANY marks:
 - no freedom: painted exactly as written (PAL's `freedom`)

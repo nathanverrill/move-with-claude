@@ -1,9 +1,9 @@
-"""The planner: PAL + studio -> toolpath (contracts/toolpath/TOOLPATH.md).
+"""Planning, for robot.py: where the brush tip goes, and when, to paint a PAL painting in a studio.
 
-    docker compose run --rm planner python tools/planner/plan.py <in.pal.json> <studio.json> <out.toolpath.json>
-
-This planner's choices, which are not part of PAL or the toolpath contract (an adapter must not
-rely on them):
+A toolpath is a list of segments, each a list of waypoints [t, x, y, z] in one frame: `paint` in the
+canvas frame (PAL's: mm, origin top-left, y down, z the height above the surface), `dip` in the
+palette frame at the paint's well, and `travel` in the studio's workspace frame (mm, z up). The
+choices:
 - PAL's order is kept exactly: the order paint goes on is an artistic choice.
 - Between strokes the brush lifts LIFT mm and travels at TRAVEL mm/s; it paints at PAINT mm/s.
 - It comes down fast to APPROACH mm above the surface, then slowly (TOUCH mm/s) for the last
@@ -15,9 +15,7 @@ rely on them):
 - Wells: one per paint, in order of first use, in a grid on the palette.
 """
 
-import json
 import math
-import sys
 
 LIFT, TRAVEL, PAINT, STEP = 15.0, 400.0, 150.0, 5.0   # mm, mm/s, mm/s, mm
 APPROACH, TOUCH = 5.0, 20.0                          # mm, mm/s
@@ -72,7 +70,7 @@ def wells_for(pal, palette):
     return {pid: [round(dx * (i % cols + 0.5), 2), round(dy * (i // cols + 0.5), 2)] for i, pid in enumerate(used)}
 
 
-def plan(pal, studio, source=""):
+def plan(pal, studio):
     canvas, palette = studio["canvas"], studio["palette"]
     wells = wells_for(pal, palette)
     segments = []
@@ -120,22 +118,5 @@ def plan(pal, studio, source=""):
                 pts += leg([[xn, yn, 0], [xn, yn, LIFT]], canvas, TRAVEL)[1:]
                 segments.append({"kind": "paint", "frame": "canvas", "stroke": s["id"], "paint": s["paint"],
                                  "brush": s["brush"], "points": pts})
-    return {"toolpath": "1.0", "source": {"pal": source, "title": pal.get("title", "")}, "studio": studio,
-            "wells": wells, "segments": segments}
+    return {"studio": studio, "wells": wells, "segments": segments}
 
-
-def dump(tp):
-    """JSON with one segment per line."""
-    head = {k: v for k, v in tp.items() if k != "segments"}
-    body = ",\n".join("  " + json.dumps(s, separators=(",", ":")) for s in tp["segments"])
-    return json.dumps(head, indent=1)[:-2] + ',\n "segments": [\n' + body + "\n ]\n}\n"
-
-
-if __name__ == "__main__":
-    pal_path, studio_path, out = sys.argv[1:4]
-    tp = plan(json.load(open(pal_path)), json.load(open(studio_path)), pal_path)
-    open(out, "w").write(dump(tp))
-    kinds = {k: sum(1 for s in tp["segments"] if s["kind"] == k) for k in ("travel", "dip", "paint")}
-    t = tp["segments"][-1]["points"][-1][0]
-    print(f"{out}: {len(tp['segments'])} segments ({kinds['paint']} paint, {kinds['dip']} dips, "
-          f"{kinds['travel']} travel), {len(tp['wells'])} wells, {t / 60:.1f} minutes of brush motion")

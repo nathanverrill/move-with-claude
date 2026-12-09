@@ -1,24 +1,23 @@
-"""The Panda follows the start of the squirrel baseline's toolpath closely.
-Run from painting/, after planning the toolpath:
-    docker compose run --rm robot-panda python -m unittest discover -s tools/robot-panda"""
+"""The Panda paints the start of the squirrel baseline closely.
+Run from painting/: docker compose run --rm painting python -m unittest discover -s tools"""
 
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-import run
+import robot as run
+from plan import plan
 
-ROOT = Path(__file__).resolve().parents[2]
-TOOLPATH = ROOT / "baseline/squirrel/squirrel.toolpath.json"
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class SquirrelStartTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tp = json.loads(TOOLPATH.read_text())
-        pal = json.loads((ROOT / cls.tp["source"]["pal"]).read_text())
-        cls.result = run.run(cls.tp, pal, 30, str(Path(tempfile.mkdtemp()) / "t.rrd"), str(TOOLPATH))
+        pal = json.loads((ROOT / "baseline/squirrel/squirrel.pal.json").read_text())
+        cls.tp = plan(pal, json.loads((ROOT / "contracts/studio/easel.studio.json").read_text()))
+        cls.result = run.run(cls.tp, pal, 30, str(Path(tempfile.mkdtemp()) / "t.rrd"))
 
     def test_every_stroke_and_dip(self):
         s = self.result["summary"]

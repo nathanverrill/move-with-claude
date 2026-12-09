@@ -1,6 +1,10 @@
-"""The preview stage: PAL -> PNG, painted with real brushes, so Claude (or anyone) can look at a painting.
+"""PAL -> PNG, painted with real brushes, so Claude (or anyone) can look at a painting.
 
-    docker compose run --rm preview python3 tools/preview/render.py <in.pal.json> <out.png> [--px-per-mm 2.5]
+    docker compose run --rm painting python tools/paint.py <in.pal.json> <out.png> [--views] [--seed 1]
+
+With --views it also writes the painting seen other ways beside the PNG, for a fresh look (VIEWS:
+turned, blurred like squinting, mirrored, small as from across the room). A pass with `freedom` is
+realized first (realize.py), with the same seed as the robot uses, so both paint the same picture.
 
 Every stroke is painted in order with libmypaint, MyPaint's brush engine, on a canvas primed with the
 ground colour. The brush and how it is handled come from PAL, in a painter's terms:
@@ -25,10 +29,11 @@ import json
 import math
 from collections import Counter
 
-import cairo
 import numpy as np
+from PIL import Image, ImageFilter
 
 from mypaint import Canvas
+from realize import realize
 
 BRUSHES = {   # (shape, bristle): a MyPaint brush; the bristle defaults to the first listed for the shape
     ("round", "soft"): "deevad/brush", ("round", "stiff"): "tanda/oil-03-paint",
@@ -117,8 +122,14 @@ def tracks(s, size):
     return rows
 
 
+VIEWS = {"tilt": lambda im: im.rotate(15, resample=Image.BICUBIC, expand=True, fillcolor=(128, 128, 128)),
+         "blur": lambda im: im.filter(ImageFilter.GaussianBlur(im.width * 0.012)),
+         "flip": lambda im: im.transpose(Image.FLIP_LEFT_RIGHT),
+         "far": lambda im: im.resize((160, round(160 * im.height / im.width)), Image.LANCZOS)}
+
+
 def render(doc, px_per_mm=2.5):
-    """Returns the Cairo surface (for PNG) and the IDs of the strokes painted, in the order painted."""
+    """Returns the painting (a Pillow image) and the IDs of the strokes painted, in the order painted."""
     c = doc["canvas"]
     w, h = round(c["width"] * px_per_mm), round(c["height"] * px_per_mm)
     canvas = Canvas(w, h, rgb(c["ground"]))
@@ -136,9 +147,7 @@ def render(doc, px_per_mm=2.5):
                 canvas.stroke(preset, brush["size"] / 2 * px_per_mm * calibrate(preset), rgb(paint["color"]), opacity,
                               pts, pressures(len(pts), s), SPEED * px_per_mm)
             drawn.append(s["id"])
-    pixels = np.dstack([canvas.pixels()[..., ::-1], np.full((h, w), 255, np.uint8)])   # Cairo's BGRX
-    surface = cairo.ImageSurface.create_for_data(memoryview(np.ascontiguousarray(pixels)), cairo.FORMAT_RGB24, w, h)
-    return surface, drawn
+    return Image.fromarray(canvas.pixels()), drawn
 
 
 if __name__ == "__main__":
@@ -146,12 +155,17 @@ if __name__ == "__main__":
     ap.add_argument("pal")
     ap.add_argument("png")
     ap.add_argument("--px-per-mm", type=float, default=2.5)
+    ap.add_argument("--seed", type=int, default=1, help="realizes each pass's freedom; the robot uses the same")
+    ap.add_argument("--views", action="store_true", help="also write the painting seen other ways, for a fresh look")
     a = ap.parse_args()
-    doc = json.load(open(a.pal))
-    surface, drawn = render(doc, a.px_per_mm)
-    surface.write_to_png(a.png)
+    doc = realize(json.load(open(a.pal)), a.seed)
+    image, drawn = render(doc, a.px_per_mm)
+    image.save(a.png)
+    if a.views:
+        for name, view in VIEWS.items():
+            view(image).save(a.png.replace(".png", f".{name}.png"))
     for p in doc["passes"]:
         kinds = Counter(s["type"] for s in p["strokes"])
         print(f"  {p['id']:<4} {p.get('name', ''):<32} " + ", ".join(f"{n} {k}" for k, n in sorted(kinds.items())))
     print(f"Painted {len(drawn)} strokes in {len(doc['passes'])} passes: {a.png} "
-          f"({surface.get_width()} x {surface.get_height()} px)")
+          f"({image.width} x {image.height} px){', and its views' if a.views else ''}")
