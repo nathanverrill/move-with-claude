@@ -1,8 +1,0 @@
-# Tabletop: one image. Run from tabletop/:
-#   docker compose run --rm tabletop python arm.py <command>
-services:
-  tabletop:
-    build: .
-    image: tabletop
-    volumes: [".:/work"]
-    working_dir: /work

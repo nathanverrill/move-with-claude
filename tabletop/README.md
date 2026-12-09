@@ -7,14 +7,14 @@ An independent experiment in embodied AI. Claude Code is given a physical object
 - **Inverse kinematics:** mink 1.4.0.
 - **Tools (`arm.py`):** `observe`, `move`, `grasp`, `release` and `evaluate`. They are described in [CLAUDE.md](CLAUDE.md), the only instructions the agent gets.
 - **Tasks:** each is a JSON file in `tasks/`, giving the objective, the objects and the success checks. `evaluate` reports those checks.
-- **Packaging:** one Docker image, with nothing shared with any other part of the repository.
+- **Packaging:** plain Python scripts in a local virtual environment, made by `setup.sh` with pinned versions. Nothing is shared with any other part of the repository.
 
 ## Run a trial
 
 From this folder:
 
 ```
-docker compose build
+./setup.sh                                    # once: .venv/ and the Panda model in .menagerie/
 ./trial.sh tasks/red-on-blue.json 7 my-trial
 ```
 
@@ -77,6 +77,31 @@ The raw request and response bodies for trials 3 and 4 are in `out/runs/slip5/` 
 **What these results don't show:**
 - **Repeatability.** There is one trial of each condition.
 - **Breadth.** Every trial is the same easy pick and place in simulation. They are not evidence of general manipulation or of reliability in the physical world.
+
+## Docker versus plain scripts (2026-12-09)
+
+Trials 1 to 4 ran each command in a Docker container. Since then, the tools run as plain scripts in a local virtual environment. Both were measured on an Apple M1 Pro.
+
+**Eleven commands** (reset, a scripted pick and place, one picture, evaluate):
+
+| | Docker | Plain scripts |
+|---|---|---|
+| Typical command | 1.6–2.2 s | 0.7–0.9 s |
+| `observe --image` (rendering) | 3.3 s | 3.4 s |
+| All eleven | 21.5 s | 12.0 s |
+
+**A whole trial,** on trial 1's task and seed:
+
+| | Docker (trial 1) | Plain scripts |
+|---|---|---|
+| Turns | 12 | 12 |
+| Total time | 27.8 s | 21.6 s |
+| Model time | 11.6 s | 13.7 s |
+| Tool time and the rest | 16.2 s | 7.9 s |
+| Model cost | $0.18 | $0.18 |
+| Checks | all pass | all pass |
+
+The container start-up was about 0.9 s on every command. Dropping it halves the time spent outside the model. What is left per command is mostly loading MuJoCo and mink, and building the model. Model time varies from run to run by a few seconds.
 
 ## Next
 

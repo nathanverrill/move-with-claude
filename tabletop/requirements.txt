@@ -1,0 +1,4 @@
+numpy==2.3.4
+pillow==12.0.0
+mujoco==4.1.0
+mink==1.4.0

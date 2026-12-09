@@ -7,11 +7,11 @@ You control a Franka Panda arm standing at a table of objects, in a MuJoCo simul
 Run each from this folder, one per command:
 
 ```
-docker compose run --rm -q tabletop python arm.py observe [--image]
-docker compose run --rm -q tabletop python arm.py move X Y Z [--yaw DEG]
-docker compose run --rm -q tabletop python arm.py grasp
-docker compose run --rm -q tabletop python arm.py release
-docker compose run --rm -q tabletop python arm.py evaluate
+.venv/bin/python arm.py observe [--image]
+.venv/bin/python arm.py move X Y Z [--yaw DEG]
+.venv/bin/python arm.py grasp
+.venv/bin/python arm.py release
+.venv/bin/python arm.py evaluate
 ```
 
 - **observe** prints the objective, the gripper and every object as JSON. `--image` also renders `out/view.png`, which you can read: from the front on the left, from above on the right. Some tasks give no object positions, only their sizes and the picture.

@@ -24,7 +24,7 @@ import numpy as np
 
 HERE = Path(__file__).parent
 STATE = HERE / "out" / "state.npz"
-PANDA = Path(os.environ["MENAGERIE"]) / "franka_emika_panda" / "panda.xml"
+PANDA = Path(os.environ.get("MENAGERIE", HERE / ".menagerie")) / "franka_emika_panda" / "panda.xml"   # from setup.sh
 HOME = [0, 0, 0, -1.57079, 0, 1.57079, -0.7853]
 OPEN, CLOSED = 255, 0
 SPEED = 0.25           # m/s, along a straight line

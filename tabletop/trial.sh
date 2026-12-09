@@ -8,7 +8,7 @@ set -e
 cd "$(dirname "$0")"
 task=$1 seed=$2 out=out/runs/$3
 mkdir -p "$out/bodies"
-A='docker compose run --rm -q tabletop python arm.py'
+A='.venv/bin/python arm.py'
 $A reset "$task" --seed "$seed" > "$out/start.json"
 objective=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['objective'])" "$task")
 start=$(date +%s)
