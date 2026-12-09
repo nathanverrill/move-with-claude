@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" data-ground="#e9dcc3" data-title="Lighthouse on a rocky point, dusk, late autumn">
+  <g id="p1" data-name="the dusk sky, warm at the horizon, violet above" data-check="sky glows from rose-gold low to lilac high" data-freedom="loose" data-touch="wash" data-brush="flat 40 soft">
+    <rect x="-10" y="-10" width="620" height="110" fill="#9a8fc0"/>
+    <rect x="-10" y="90" width="620" height="70" fill="#c9a3b8"/>
+    <rect x="-10" y="150" width="620" height="70" fill="#efc39a"/>
+  </g>
+  <g id="p2" data-name="the sea mirroring the sky" data-check="water holds the sky's colours, darker and bluer" data-freedom="loose" data-touch="strokes" data-brush="flat 18 soft" data-angle="0" data-length="50" data-colors="#7d79ad #a58cb0 #d9a98e #6c6a9e">
+    <rect x="-10" y="215" width="620" height="245" fill="#8a82b0"/>
+  </g>
+  <g id="p3" data-name="broken colour in the sky" data-freedom="loose" data-touch="strokes" data-brush="filbert 16 soft" data-angle="-5" data-length="45" opacity="0.6">
+    <rect x="-10" y="20" width="620" height="90" fill="#a596c6" data-colors="#b39cc4 #8e86bb #c7a6c0"/>
+    <rect x="-10" y="150" width="620" height="60" fill="#f2c79c" data-colors="#f6d4a4 #e8b29a #f0bf8c"/>
+  </g>
+  <g id="p4" data-name="the rocky point, violet against the glow" data-check="dark mass in violets and plum, no black" data-freedom="some" data-touch="strokes" data-brush="filbert 14 stiff" data-angle="-12" data-length="35" data-colors="#4a3a5e #5b4466 #3e3350 #6a4f6e">
+    <polygon points="250,300 330,250 420,215 520,205 610,210 610,340 400,345 300,330"/>
+    <polygon points="380,350 470,300 610,300 610,380 460,375" fill="#4f3f62"/>
+  </g>
+  <g id="p5" data-name="warm light catching the rock tops" data-freedom="some" data-touch="dabs" data-brush="round 8 soft" data-colors="#c98f86 #d9a07e #a87788">
+    <polygon points="335,250 420,218 520,208 515,222 420,232 340,260" fill="#b98288"/>
+  </g>
+  <g id="p6" data-name="reflection of the point in the water" data-freedom="loose" data-touch="strokes" data-brush="flat 12 soft" data-angle="0" data-length="40" data-colors="#5e4c72 #6f5c80 #8a82b0" opacity="0.7">
+    <rect x="280" y="335" width="330" height="60" fill="#5f4f74"/>
+  </g>
+  <g id="p7" data-name="the lighthouse" data-check="pale tower catching the last light, lamp lit" data-freedom="tight" data-brush="round 6 soft">
+    <rect x="455" y="95" width="22" height="115" fill="#efe3d8" data-touch="strokes" data-angle="90" data-length="30" data-colors="#f3dcc8 #e6d0d6"/>
+    <rect x="455" y="100" width="7" height="110" fill="#a99ac0" data-touch="strokes" data-angle="90" data-length="30"/>
+    <rect x="452" y="85" width="28" height="12" fill="#7a5f7c"/>
+    <polygon points="452,85 466,70 480,85" fill="#6a4f6e"/>
+    <circle cx="466" cy="91" r="5" fill="#fff0b0" data-touch="dabs"/>
+  </g>
+  <g id="p8" data-name="last light: lamp glow, its path on the water, surf" data-freedom="some" data-brush="round 5 soft">
+    <circle cx="466" cy="91" r="14" fill="#f8dc9a" opacity="0.4" data-touch="dabs"/>
+    <path d="M 0 236 L 600 236" stroke="#f2c79c" fill="none" data-end="taper" opacity="0.6"/>
+    <path d="M 280 330 Q 330 334 400 346" stroke="#e8d6dc" fill="none" data-end="taper"/>
+    <rect x="455" y="350" width="22" height="60" fill="#e8c9a8" data-touch="strokes" data-angle="0" data-length="14" opacity="0.5"/>
+  </g>
+</svg>

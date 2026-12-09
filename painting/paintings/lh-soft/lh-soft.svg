@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" data-ground="#d9cbbf" data-title="Lighthouse on a rocky point, dusk">
+  <g id="p1" data-name="the dusk sky, mauve over warm" data-check="sky reads as one soft dusk air" data-freedom="loose" data-touch="wash" data-brush="flat 40 soft" data-density="some">
+    <rect x="-10" y="-10" width="620" height="120" fill="#9a8fb4"/>
+    <rect x="-10" y="100" width="620" height="110" fill="#c3a4b0"/>
+    <rect x="-10" y="170" width="620" height="50" fill="#d8b39f" opacity="0.7"/>
+  </g>
+  <g id="p2" data-name="the sea, a thin mirror of the sky" data-check="water is quiet, sky colours repeated" data-freedom="loose" data-touch="wash" data-brush="flat 40 soft" data-density="some">
+    <rect x="-10" y="210" width="620" height="250" fill="#9a90b0"/>
+    <rect x="-10" y="210" width="620" height="40" fill="#bfa3b0"/>
+  </g>
+  <g id="p3" data-name="a few touches on the water" data-freedom="some" data-touch="strokes" data-brush="filbert 10 soft" data-density="sparse" data-angle="0" data-length="30" data-colors="#b09ab8 #8a84a8 #c9a8ae">
+    <rect x="0" y="250" width="600" height="190"/>
+  </g>
+  <g id="p4" data-name="the rocky point, one step darker than the air" data-check="rocks read as a violet mass with soft edges" data-freedom="some" data-touch="strokes" data-brush="filbert 14 stiff" data-angle="-10" data-length="35" data-colors="#6e5a7e #7b6585 #5f5174 #8a6f80" data-edge="soft">
+    <polygon points="300,262 380,228 440,212 600,205 610,330 520,335 420,322"/>
+    <polygon points="430,215 470,200 520,203 500,225"/>
+  </g>
+  <g id="p5" data-name="the lighthouse in shadow" data-freedom="tight" data-brush="round 6 soft" data-touch="strokes" data-angle="90" data-length="20">
+    <polygon points="462,205 492,205 486,105 468,105" fill="#c7b2c0" data-colors="#c7b2c0 #b39fb8 #d2bcc2"/>
+    <rect x="465" y="92" width="24" height="14" fill="#6e5a7e"/>
+    <polygon points="463,92 477,78 491,92" fill="#5f5174"/>
+  </g>
+  <g id="p6" data-name="the lamp, last light" data-check="one warm crisp note and its reflection" data-freedom="tight" data-edge="crisp" data-pressure="heavy" data-brush="round 6 stiff" data-touch="dabs">
+    <rect x="470" y="94" width="14" height="10" fill="#f2a13a"/>
+    <line x1="470" y1="345" x2="484" y2="345" stroke="#f2a13a" data-touch="line"/>
+    <line x1="472" y1="360" x2="482" y2="360" stroke="#f2a13a" data-touch="line"/>
+    <line x1="469" y1="376" x2="483" y2="376" stroke="#f2a13a" data-touch="line"/>
+    <line x1="473" y1="394" x2="480" y2="394" stroke="#f2a13a" data-touch="line"/>
+  </g>
+</svg>

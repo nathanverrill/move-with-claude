@@ -22,6 +22,8 @@ import math
 import statistics
 import sys
 
+from sketch import load
+
 MANY, SAME, MOST = 20, 0.12, 0.8               # marks to judge a pass; variation that reads as stamped; share
 
 
@@ -88,7 +90,7 @@ def too_exact(doc):
 
 
 if __name__ == "__main__":
-    doc = json.load(open(sys.argv[1]))
+    doc = load(sys.argv[1])
     found = too_exact(doc)
     names = {p["id"]: p.get("name", "") for p in doc["passes"]}
     for pid, notes in found.items():

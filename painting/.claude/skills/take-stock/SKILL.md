@@ -10,7 +10,7 @@ You wrote the brief and every stroke, so you see what you meant, not what is the
 when an intention is complete (never in the middle of one), then decide: keep it, build on what
 came out alive, or correct it.
 
-1. **Render it with its views:** `docker compose run --rm painting python tools/paint.py <pal> <png> --views`
+1. **Render it with its views:** `docker compose run --rm painting python tools/paint.py <sketch.svg> <png> --views`
    writes the painting and, beside it, `.tilt` (turned 15 degrees), `.blur` (squinting), `.flip`
    (mirrored) and `.far` (small, as from across the room).
 2. **Look yourself,** at the PNG and its views, as if someone else had painted it: shapes and values

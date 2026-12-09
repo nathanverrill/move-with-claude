@@ -1,12 +1,12 @@
 # Painting: architecture
 
-Prompt → PAL → PNG or robot. Claude Code, with a painter agent and its skills, writes the painting in PAL; two scripts turn PAL into what you look at.
+Prompt → sketch → PNG or robot. Claude Code, as a painter agent, decides the painting and writes it as a sketch in SVG: shapes, colours, and how each is painted. It never writes JSON or single strokes: a tool expands the sketch into strokes (PAL), and two scripts paint those.
 
 ```
-prompt ──► Claude (monet agent + skills) ──► PAL ──┬──► tools/paint.py ──► PNG
-                                                   └──► tools/robot.py ──► Rerun recording (+ how it went)
-                                                              ▲
-                                                           studio (where the canvas, palette and robot are)
+prompt ──► Claude (monet agent) ──► sketch (SVG) ──► tools/sketch.py ──► PAL ──┬──► tools/paint.py ──► PNG
+                                                                              └──► tools/robot.py ──► Rerun recording
+                                                                                         ▲
+                                                                                      studio (canvas, palette, robot)
 ```
 
 The aim is a robot that paints the way a painter makes decisions, not one that reproduces an image exactly:
@@ -14,7 +14,7 @@ The aim is a robot that paints the way a painter makes decisions, not one that r
 - **Freedom in expression:** a stroke is an intention with room around it; how much room is the painter's choice.
 - **Feedback in creation:** when an intention is complete, step back, look, and keep, build on or correct it.
 
-The judgement lives in the agent and its skills (`.claude/`), as instructions: how to brief, how to make each stroke, when to step back and how to look with fresh eyes (standard subagents, each shown one view). The code only does what needs code.
+The judgement lives in the agent (`.claude/agents/monet.md`: the manner in a paragraph, the sketch's vocabulary, the steps) and in skills it opens when a painting needs them (`.claude/skills/`: the manner and the hour in depth, brushwork, the palette, judging, stepping back with fresh eyes). Nothing is preloaded. The code only does what needs code.
 
 ## What's where
 
@@ -22,8 +22,9 @@ The judgement lives in the agent and its skills (`.claude/`), as instructions: h
 |---|---|---|
 | `contracts/pal/` | PAL: the intended painting, in a painter's terms. Ours, still being shaped, no version yet. | JSON Schema |
 | `contracts/studio/` | A studio: where the canvas, palette and robot are (mm, z up). The hand-off from the environment. | JSON Schema |
-| `tools/paint.py` | PAL → PNG, painted with real brushes; `--views` writes it turned, blurred, mirrored and small | libmypaint (MyPaint's brush engine) and its brushes, via `mypaint.py`; Pillow |
-| `tools/robot.py` | PAL + studio → the Panda paints it under physics, recorded for Rerun; prints how it went | MuJoCo 4.1.0, mink 1.4.0, the Menagerie Panda (`526cc49`), rerun-sdk 0.45.0 |
+| `tools/sketch.py` | Sketch (SVG) → PAL: one pass per group; each shape painted as a wash, broken strokes, dabs or a line, with its brush, colours and handling | svgelements (reads SVG), Shapely (clips rows, places marks) |
+| `tools/paint.py` | PAL or sketch → PNG, painted with real brushes; `--views` writes it turned, blurred, mirrored and small | libmypaint (MyPaint's brush engine) and its brushes, via `mypaint.py`; Pillow |
+| `tools/robot.py` | PAL or sketch + studio → the Panda paints it under physics, recorded for Rerun; prints how it went | MuJoCo 4.1.0, mink 1.4.0, the Menagerie Panda (`526cc49`), rerun-sdk 0.45.0 |
 | `tools/plan.py` | For robot.py: where the brush tip goes, and when | Python |
 | `tools/realize.py` | Places each stroke within its pass's `freedom`, the same way (seed) for paint.py and robot.py | Python |
 | `tools/too_exact.py` | Says where a PAL is described more like a machine than a hand | Python |
@@ -49,12 +50,14 @@ Prompt to PNG for one prompt ("a lighthouse on a rocky point at dusk"), measured
 | Opus, low effort | 56 s | about 40 s | 42 | $0.41 |
 | Sonnet | 48 s | about 30 s | 38 | $0.24 |
 | Haiku | 41 s | about 26 s | 34 | $0.02 |
-| Opus, low effort, with the PAL essentials in the agent (the default now) | 36 s | 22 s | 22–23 | |
+| Opus, low effort, with the PAL essentials in the agent | 36 s | 22 s | 22–23 | |
+| **Opus, low effort, writing a sketch (the default now)** | **35 s** | **21 s (3.4 KB of SVG)** | **1,799** | **$0.21** |
 
 - **The bottleneck is the model writing the painting,** not the code: rendering takes 3–4 s (about 1.5 s of it starting the container), the robot simulates two minutes of painting in about 10 s.
 - **Effort is set in two places, and they behave differently.** `effort: low` in the agent's front matter applies when Monet runs as a subagent; it did not apply when Monet ran as the whole session (`claude --agent monet`: 95 s, as if at the default). For whole sessions in `painting/`, the default is `"effortLevel": "low"` in `painting/.claude/settings.json`. Both are set.
-- **Low effort is fast but sparse.** The 22-stroke lighthouse (`paintings/lighthouse/`) is recognizable but crude: broad blocks. Detail should come from clear instructions, not more reasoning.
-- **What's next:** the model still writes every coordinate as JSON, which is slow and not where its judgement lies. It should decide the painting (composition, shapes, brush gestures) and let tools expand that into strokes, without the model writing JSON. And the monet agent preloads all seven skills (about 1,230 lines) at every start; the essentials belong in the agent, the rest on demand as standard skills.
+- **Writing every stroke as JSON was the waste.** At low effort it made the painting sparse (22 strokes, crude). As a sketch, the same 21 s of writing becomes 1,799 strokes of broken colour (`paintings/lighthouse/`): Claude decides, the tool expands. The robot paints the sketch better too (first 2 minutes: 25 of 25 strokes, 0.4 mm mean error), as short strokes are easier to follow than long bands.
+- **The agent no longer preloads its skills** (about 1,230 lines at every start); it carries the essentials and opens a skill when it needs one.
+- **Not yet:** under 10 s to write the plan. Writing the sketch takes about 21 s, including Claude's start and its thinking.
 
 ## The robot
 

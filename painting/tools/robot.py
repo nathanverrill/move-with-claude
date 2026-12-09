@@ -1,7 +1,7 @@
 """The Franka Panda (MuJoCo Menagerie) paints a PAL painting in a studio, under MuJoCo physics, recorded
 for Rerun's viewer. It plans the brush's motion (plan.py), follows it, and says how it went.
 
-    docker compose run --rm painting python tools/robot.py <in.pal.json> <studio.json> <out.rrd> \\
+    docker compose run --rm painting python tools/robot.py <in.pal.json or sketch.svg> <studio.json> <out.rrd> \\
         [--until SECONDS] [--room <room.xml>] [--seed 1]
 
 A pass with `freedom` is realized first (realize.py), with the same seed as paint.py uses. Its choices:
@@ -48,6 +48,7 @@ import rerun.blueprint as rrb
 
 from plan import plan
 from realize import realize
+from sketch import load
 
 PANDA = Path(os.environ["MENAGERIE"]) / "franka_emika_panda" / "panda.xml"
 ROBOT = f"Franka Emika Panda (MuJoCo Menagerie {os.environ['MENAGERIE_COMMIT'][:7]}), mink IK, MuJoCo {mujoco.__version__}"
@@ -367,7 +368,7 @@ if __name__ == "__main__":
     ap.add_argument("--room", help="a room's MuJoCo model (from environment/capture/) to paint in")
     ap.add_argument("--seed", type=int, default=1, help="realizes each pass's freedom; paint.py uses the same")
     a = ap.parse_args()
-    doc = realize(json.load(open(a.pal)), a.seed)
+    doc = realize(load(a.pal, a.seed), a.seed)
     result = run(plan(doc, json.load(open(a.studio))), doc, a.until, a.rrd, a.room)
     s = result["summary"]
     print(f"{s['arm_seconds']} s of arm time ({'complete' if s['complete'] else 'partial'}): "

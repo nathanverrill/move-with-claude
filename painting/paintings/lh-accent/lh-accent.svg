@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" data-ground="#d9cdc0" data-title="Lighthouse on the Point, Dusk">
+  <g id="p1" data-name="the dusk air, mauve over grey-blue" data-check="sky lies close in value, warmer at the horizon" data-freedom="loose" data-touch="wash" data-brush="flat 40 stiff" data-density="some">
+    <rect x="-10" y="-10" width="620" height="120" fill="#9a90b0"/>
+    <rect x="-10" y="100" width="620" height="110" fill="#b8a3b4" data-colors="#b8a3b4 #c2a9a8 #a99cb4"/>
+  </g>
+  <g id="p2" data-name="the still sea, a mirror of the sky" data-check="water repeats the sky a step darker, thin with a few dashes" data-freedom="loose" data-touch="wash" data-brush="flat 40 stiff" data-density="some">
+    <rect x="-10" y="205" width="620" height="255" fill="#8d86a6"/>
+  </g>
+  <g id="p3" data-name="light dashes on the water" data-freedom="loose" data-touch="strokes" data-brush="flat 10 stiff" data-angle="0" data-length="22" data-density="sparse" data-colors="#aa9cb6 #7d779a #b49fae">
+    <rect x="0" y="220" width="600" height="220"/>
+  </g>
+  <g id="p4" data-name="the rocky point, a step darker than the air" data-check="rocks read as one violet mass, edges soft" data-freedom="some" data-touch="strokes" data-brush="filbert 14 stiff" data-angle="-10" data-length="35" data-edge="soft" data-colors="#5f5270 #6b5a76 #574a68 #74627a">
+    <polygon points="250,255 340,225 420,205 520,200 610,205 610,300 420,305 300,285"/>
+    <polygon points="380,215 470,190 520,195 560,215 450,225" />
+  </g>
+  <g id="p5" data-name="rock reflection" data-freedom="loose" data-touch="strokes" data-brush="flat 20 stiff" data-angle="0" data-length="18" data-density="sparse" data-edge="lost" data-colors="#6e6484 #786c8a">
+    <polygon points="300,288 420,308 610,303 610,325 420,322"/>
+  </g>
+  <g id="p6" data-name="the lighthouse tower in dusk" data-freedom="tight" data-brush="flat 10 stiff" data-touch="strokes" data-angle="90" data-length="20" data-colors="#cdbcc4 #b9a8bc #c6b2b8">
+    <polygon points="458,200 490,200 484,105 464,105"/>
+    <rect x="460" y="92" width="28" height="13" fill="#5f5270" data-edge="soft"/>
+  </g>
+  <g id="p7" data-name="the lamp, the one accent" data-check="the strongest warm note, and its column in the sea" data-freedom="tight" data-edge="crisp" data-pressure="heavy" data-brush="round 6 stiff">
+    <rect x="466" y="94" width="16" height="9" fill="#f2a03a" data-touch="dabs"/>
+    <line x1="474" y1="315" x2="468" y2="319" stroke="#f2a03a"/>
+    <line x1="472" y1="330" x2="478" y2="333" stroke="#e8923a"/>
+    <line x1="470" y1="346" x2="477" y2="348" stroke="#f2a03a"/>
+    <line x1="473" y1="362" x2="468" y2="364" stroke="#e8923a"/>
+    <line x1="471" y1="378" x2="476" y2="380" stroke="#f2a03a"/>
+  </g>
+</svg>

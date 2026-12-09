@@ -291,7 +291,7 @@ mistakes.**
 
 ## Writing strokes in PAL
 
-PAL says each stroke the way this skill describes it. Choose them as a painter would, and the
+PAL says each stroke the way this skill describes it; in a sketch (SVG), the same words are `data-` attributes on a shape or its group (`data-brush`, `data-pressure`, `data-start`, `data-end`, `data-technique`). Choose them as a painter would, and the
 preview paints them with real brushes, so the choice shows.
 
 **The brush:** `shape` and `size` (the width of its mark at medium pressure), and its `bristle`.

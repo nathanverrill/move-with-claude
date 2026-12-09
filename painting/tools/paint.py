@@ -1,6 +1,6 @@
 """PAL -> PNG, painted with real brushes, so Claude (or anyone) can look at a painting.
 
-    docker compose run --rm painting python tools/paint.py <in.pal.json> <out.png> [--views] [--seed 1]
+    docker compose run --rm painting python tools/paint.py <in.pal.json or sketch.svg> <out.png> [--views] [--seed 1]
 
 With --views it also writes the painting seen other ways beside the PNG, for a fresh look (VIEWS:
 turned, blurred like squinting, mirrored, small as from across the room). A pass with `freedom` is
@@ -35,6 +35,7 @@ from PIL import Image, ImageFilter
 
 from mypaint import Canvas
 from realize import realize
+from sketch import load
 
 BRUSHES = {   # (shape, bristle): a MyPaint brush; the bristle defaults to the first listed for the shape
     ("round", "soft"): "deevad/brush", ("round", "stiff"): "tanda/oil-03-paint",
@@ -159,7 +160,7 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=1, help="realizes each pass's freedom; the robot uses the same")
     ap.add_argument("--views", action="store_true", help="also write the painting seen other ways, for a fresh look")
     a = ap.parse_args()
-    doc = realize(json.load(open(a.pal)), a.seed)
+    doc = realize(load(a.pal, a.seed), a.seed)
     image, drawn = render(doc, a.px_per_mm)
     Path(a.png).parent.mkdir(parents=True, exist_ok=True)
     image.save(a.png)
