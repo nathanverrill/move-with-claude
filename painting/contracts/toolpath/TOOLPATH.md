@@ -12,7 +12,7 @@ All lengths are mm and all times seconds.
 | `canvas` | PAL's canvas frame: top-left of the painted surface, x right, y down the canvas. | Height above the surface, along its `normal` (toward the painter); 0 is touching. |
 | `palette` | The palette's top-left, x and y along its edges. | Height above the palette, along its `normal`; 0 is in the paint. |
 
-The **studio** file gives each surface's pose in the workspace frame: `origin`, `x_axis` and `y_axis` (unit vectors along the frame's x and y), and `normal` (the unit vector away from the surface, toward the painter). The normal is given explicitly rather than computed, because a canvas frame with y pointing down has the opposite handedness from the workspace frame. A point (x, y, z) in a surface frame is at `origin + x * x_axis + y * y_axis + z * normal` in the workspace.
+The **studio** file gives each surface's pose in the workspace frame: `origin`, `x_axis` and `y_axis` (unit vectors along the frame's x and y), and `normal` (the unit vector away from the surface, toward the painter). The normal is given explicitly rather than computed, because a canvas frame with y pointing down has the opposite handedness from the workspace frame. A point (x, y, z) in a surface frame is at `origin + x * x_axis + y * y_axis + z * normal` in the workspace. Since studio 1.1 it may also say where the robot stands (`robot`: its `base` in mm and the direction it `facing`s, in degrees about z): a layout from a real room (`environment/capture/studio.py`) puts the robot where it stands in that room.
 
 ## Segments
 

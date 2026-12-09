@@ -19,7 +19,7 @@ Both parts use the same robot (the Franka Panda from MuJoCo Menagerie), the same
 
 | Part | What it is | Status |
 |---|---|---|
-| [`environment/`](environment/) | The place: [`capture/`](environment/capture/) turns an iPhone scan into a MuJoCo model, finds a whiteboard or canvas in it, and tests the Panda's reach | Working: a scanned whiteboard with the Panda placed in front of it, viewed in the browser |
+| [`environment/`](environment/) | The place: [`capture/`](environment/capture/) turns an iPhone scan into a MuJoCo model, finds a whiteboard or canvas in it, tests the Panda's reach, and writes the studio painting works from | Working: a scanned whiteboard with the Panda in front of it; painting runs end to end in it |
 | [`painting/`](painting/) | The first task: PAL, preview with MyPaint's brushes, taking stock, planner, and a robot adapter for the Panda in MuJoCo, watched in Rerun | v2 under way: Claude paints intention by intention and takes stock after each; the simulated Panda, with a sprung brush, paints the start of the squirrel cleanly; long runs drift |
 
 Everything runs in Docker as one project: `docker compose run --rm <service> ...` from the repo root (`compose.yaml` includes both parts).

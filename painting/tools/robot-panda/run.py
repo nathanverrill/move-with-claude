@@ -2,12 +2,15 @@
 write the execution result, and record it all for Rerun.
 
     docker compose run --rm robot-panda python tools/robot-panda/run.py \\
-        <in.toolpath.json> <out.execution.json> <out.rrd> [--until SECONDS]
+        <in.toolpath.json> <out.execution.json> <out.rrd> [--until SECONDS] [--room <room.xml>]
 
 This adapter's choices, documented here rather than in any contract:
-- The Panda stands on a pedestal at MOUNT, facing the canvas, holding a 20 cm brush in its hand;
-  the brush tip is a site at its end. The mount reaches every canvas corner and well (worst
-  residual 3.2 mm, measured).
+- The Panda stands where the studio says (`robot`: base and facing), holding a 20 cm brush in its
+  hand; the brush tip is a site at its end. With --room (a room's MuJoCo model from the
+  environment, environment/capture/), it stands in that room, which is shown but not collided
+  with; without one, on a pedestal on a floor.
+- The arm starts from Menagerie's home pose, or from READY (folded back, clear of a board close in
+  front) if home can't reach the first target: the solver is drawn toward its start pose all along.
 - Every 10 ms, mink solves inverse kinematics for the brush tip's target (position, and the brush
   pointing into the surface it works on; its roll about its own axis is left free, because holding
   it drove the last joint into its limit on long strokes). The Panda's own position actuators then
@@ -33,6 +36,7 @@ This adapter's choices, documented here rather than in any contract:
 
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 
@@ -44,9 +48,9 @@ import rerun.blueprint as rrb
 
 PANDA = Path(os.environ["MENAGERIE"]) / "franka_emika_panda" / "panda.xml"
 ROBOT = f"Franka Emika Panda (MuJoCo Menagerie {os.environ['MENAGERIE_COMMIT'][:7]}), mink IK, MuJoCo {mujoco.__version__}"
-MOUNT = ([-0.15, -0.62, 0.55], [0.7071068, 0, 0, 0.7071068])   # m; turned 90 degrees to face +y, the canvas
 CONTROL_DT, PHYSICS_PER_CONTROL = 0.01, 5                       # s; MuJoCo's 2 ms steps per control step
 IK_ITERS = 3
+READY = [0, -0.5, 0, -2.5, 0, 2.0, 0.785]                       # folded back: clear of a board close in front
 ORIENTATION_COST = [0.3, 0.3, 0.0]                              # the brush's roll about its own axis is free
 SETTLE_MM, MAX_SETTLE = 2.0, 1.0
 ERROR_LIMIT_MM, UNREACHABLE_MM = 5.0, 10.0
@@ -91,19 +95,26 @@ def add_board(world, pose, width, height, rgba):
                    contype=0, conaffinity=1, friction=[MU_REAL / SPRING, 0.005, 0.0001])
 
 
-def build_scene(toolpath, pal):
-    """The Panda with a brush on a pedestal, and the canvas, palette and wells where the studio puts them.
-    Returns the compiled model and the scene's MJCF file (for Rerun)."""
+def build_scene(toolpath, pal, room=None):
+    """The Panda with a brush where the studio puts it, the canvas, palette and wells, and the room (or
+    a pedestal and floor). Returns the compiled model and the scene's MJCF file (for Rerun)."""
     studio, canvas = toolpath["studio"], pal["canvas"]
     spec = mujoco.MjSpec.from_file(str(PANDA))
+    if room:                                         # the scanned room, by absolute paths so the scene file finds it
+        room_spec = mujoco.MjSpec.from_file(room)
+        for asset in [*room_spec.meshes, *room_spec.textures]:
+            if asset.file:
+                asset.file = str((Path(room).parent / room_spec.meshdir / asset.file).resolve())
+        spec.worldbody.add_frame().attach_body(room_spec.worldbody.first_body(), "room/", "")
     for g in spec.geoms:                             # only the bristles and the boards collide
         g.contype = g.conaffinity = 0
     spec.keys[0].qpos = [*spec.keys[0].qpos, 0.0]    # the bristles' slide joint, at rest
     for body in spec.bodies:                         # gravity compensation, as a real arm's controller has
         if body.name != "world":
             body.gravcomp = 1
-    base = spec.body("link0")
-    base.pos, base.quat = MOUNT
+    robot = studio["robot"]
+    base, yaw = spec.body("link0"), math.radians(robot["facing"])
+    base.pos, base.quat = np.array(robot["base"]) / 1000, [math.cos(yaw / 2), 0, 0, math.sin(yaw / 2)]
     brush = spec.body("hand").add_body(name="brush")
     for kind, z0, z1, radius, colour in ((mujoco.mjtGeom.mjGEOM_CAPSULE, 0.06, 0.17, 0.006, [.54, .35, .2, 1]),     # handle
                                          (mujoco.mjtGeom.mjGEOM_CYLINDER, 0.17, 0.185, 0.008, [.75, .76, .78, 1])):  # ferrule
@@ -116,9 +127,12 @@ def build_scene(toolpath, pal):
                    limited=mujoco.mjtLimited.mjLIMITED_TRUE, stiffness=[k, 0, 0], damping=[2 * np.sqrt(k * TUFT_KG), 0, 0])
     tuft.add_site(name="bristle_tip", pos=[0, 0, 0.015])
 
-    world, (mx, my, mz) = spec.worldbody, MOUNT[0]
-    world.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=[mx, my, mz / 2], size=[0.12, 0.12, mz / 2], rgba=[.3, .31, .34, 1])
-    world.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=[0, -0.3, -0.005], size=[1.2, 1.2, 0.005], rgba=[.82, .8, .76, 1])
+    world, (mx, my, mz) = spec.worldbody, base.pos
+    if not room:                                     # a pedestal and a floor
+        world.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=[mx, my, mz / 2], size=[0.12, 0.12, mz / 2], rgba=[.3, .31, .34, 1],
+                       contype=0, conaffinity=0)
+        world.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=[0, -0.3, -0.005], size=[1.2, 1.2, 0.005], rgba=[.82, .8, .76, 1],
+                       contype=0, conaffinity=0)
     add_board(world, studio["canvas"], canvas["width"], canvas["height"], [*np.array(rgb(canvas["ground"])) / 255, 1])
     palette = studio["palette"]
     add_board(world, palette, palette["width"], palette["height"], [.85, .76, .6, 1])
@@ -201,18 +215,24 @@ def close(cur, strokes, dips, failures):
 
 
 def follow(toolpath, model, until):
-    """Run the arm along the toolpath. Returns the execution result's parts and the logged joint motion."""
+    """Run the arm along the toolpath. Returns the execution result's parts, the logged joint motion and
+    the bristles' bend and force while touching."""
     data = mujoco.MjData(model)
     mujoco.mj_resetDataKeyframe(model, data, 0)
-    control = Controller(model, data.qpos.copy())
     timeline = Timeline(toolpath)
     tip_id, bristle_id, tuft_id = model.site("brush_tip").id, model.site("bristle_tip").id, model.geom("tuft").id
     bend_adr, force6 = model.jnt_qposadr[model.joint("bend").id], np.zeros(6)
     pressing = []                                    # (bend mm, force N as a real brush feels it), while touching
     canvas, palette = toolpath["studio"]["canvas"], toolpath["studio"]["palette"]
 
-    _, _, _, ws, rot = timeline.at(0.0)              # start at rest, at the first target
-    data.ctrl[:7], _ = control.solve(ws, rot, iters=300)
+    _, _, _, ws, rot = timeline.at(0.0)              # start at rest at the first target: from home, or READY if
+    for start in (data.qpos[:7].copy(), READY):      # home can't reach it (the arm is drawn toward its start pose)
+        q = data.qpos.copy()
+        q[:7] = start
+        control = Controller(model, q)
+        data.ctrl[:7], residual = control.solve(ws, rot, iters=300)
+        if residual < UNREACHABLE_MM:
+            break
     data.qpos[:] = control.config.q
     mujoco.mj_forward(model, data)
 
@@ -281,12 +301,8 @@ def follow(toolpath, model, until):
         t, step = t + CONTROL_DT, step + 1
     if cur:
         close(cur, strokes, dips, failures)
-    if pressing:
-        bend, f = np.array(pressing).T
-        print(f"While touching: bend median {np.median(bend):.2f} mm (95% under {np.percentile(bend, 95):.2f}); "
-              f"force as a real brush feels it median {np.median(f):.3f} N (95% under {np.percentile(f, 95):.3f}, max {f.max():.2f})")
     return strokes, dips, failures, motion, {"arm_seconds": round(t, 2), "toolpath_seconds": round(min(tt, end), 2),
-                                             "complete": end >= timeline.end}
+                                             "complete": end >= timeline.end}, pressing
 
 
 # --- recording and results ---------------------------------------------------------------------
@@ -295,7 +311,8 @@ def record(out_rrd, scene, model, motion, strokes, toolpath, pal):
     """A Rerun recording: the robot from its MJCF scene, its joints over arm_time, and each painted mark."""
     rr.init("move-with-claude-painting")
     rr.save(out_rrd)
-    rr.send_blueprint(rrb.Blueprint(rrb.Spatial3DView(origin="/", name="Studio", time_ranges=[rrb.VisibleTimeRange(
+    rr.send_blueprint(rrb.Blueprint(rrb.Spatial3DView(origin="/", name="Studio", contents=[
+        "+ /**", "- /**/collision_geometries/**"], time_ranges=[rrb.VisibleTimeRange(
         "arm_time", start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRangeBoundary.cursor_relative())])))  # marks stay visible
     tree = rr.mjcf.MjcfTree.from_file_path(scene)
     tree.log_to_recording()
@@ -325,10 +342,14 @@ def summarize(strokes, dips, failures, timing):
             "dips": len(dips), "dips_reached": sum(d["reached"] for d in dips), "failures": len(failures)}
 
 
-def run(toolpath, pal, until, out_rrd, source):
+def run(toolpath, pal, until, out_rrd, source, room=None):
     """Follow the toolpath, record it for Rerun, and return the execution result."""
-    model, scene = build_scene(toolpath, pal)
-    strokes, dips, failures, motion, timing = follow(toolpath, model, until)
+    model, scene = build_scene(toolpath, pal, room)
+    strokes, dips, failures, motion, timing, pressing = follow(toolpath, model, until)
+    if pressing:
+        bend, f = np.array(pressing).T
+        print(f"While touching: bend median {np.median(bend):.2f} mm (95% under {np.percentile(bend, 95):.2f}); "
+              f"force as a real brush feels it median {np.median(f):.3f} N (95% under {np.percentile(f, 95):.3f}, max {f.max():.2f})")
     record(out_rrd, scene, model, motion, strokes, toolpath, pal)
     return {"execution": "1.0", "source": {"toolpath": source, **toolpath["source"]},
             "robot": {"name": ROBOT, "simulated": True}, "strokes": strokes, "dips": dips,
@@ -341,9 +362,10 @@ if __name__ == "__main__":
     ap.add_argument("execution")
     ap.add_argument("rrd")
     ap.add_argument("--until", type=float, help="stop after this many seconds of the toolpath")
+    ap.add_argument("--room", help="a room's MuJoCo model (from environment/capture/) to paint in")
     a = ap.parse_args()
     tp = json.load(open(a.toolpath))
-    result = run(tp, json.load(open(tp["source"]["pal"])), a.until, a.rrd, a.toolpath)
+    result = run(tp, json.load(open(tp["source"]["pal"])), a.until, a.rrd, a.toolpath, a.room)
     Path(a.execution).write_text(json.dumps(result, separators=(",", ":")))
     s = result["summary"]
     print(f"{s['arm_seconds']} s of arm time ({'complete' if s['complete'] else 'partial'}): "

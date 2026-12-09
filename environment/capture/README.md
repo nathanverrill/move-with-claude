@@ -69,6 +69,16 @@ For the whiteboard, with the Panda 0.45 m out from it:
   B B B B B B R
 ```
 
+## The hand-off to painting: a studio
+
+`studio.py` writes the scene as a studio file, the contract painting works from: the canvas centred on the surface (facing the robot), the palette on the robot's table to its left, and where the robot stands, in millimetres in the room's frame. The whiteboard's is committed as `studios/whiteboard.studio.json`; it holds only those poses, nothing of the room itself.
+
+```sh
+docker compose run --rm --entrypoint python capture studio.py scenes/whiteboard-panda.xml --canvas 600x450 > studios/whiteboard.studio.json
+```
+
+Painting plans its brush motion for it, and its robot paints in the room (`--room`, the room's MuJoCo model, which stays out of git): see [painting](../../painting/README.md#painting-in-the-scanned-room).
+
 ## Known limits
 
 - CoACD makes the scan solid, so its collision parts stand about 2 cm proud of the real surface. Contacts closer than that (a brush touching the board) need the real mesh, not the convex parts.

@@ -56,6 +56,20 @@ The squirrel has no `freedom`, so it is painted exactly and needs no realize ste
 
 To find where a finished painting's intentions end (and render each one, to take stock of): `docker compose run --rm preview python3 tools/take-stock/when.py $B/squirrel.pal.json out/pauses.json --render out/stock`
 
+## Painting in the scanned room
+
+The environment's capture writes the scanned whiteboard room as a studio (`environment/capture/studios/whiteboard.studio.json`), and its room as a MuJoCo model (`environment/capture/out/`, built from your scan, out of git). The planner plans for that studio, and the robot paints standing on the desk in the room:
+
+```sh
+docker compose run --rm planner python tools/planner/plan.py $B/squirrel.pal.json /environment/capture/studios/whiteboard.studio.json out/whiteboard.toolpath.json
+docker compose run --rm robot-panda python tools/robot-panda/run.py out/whiteboard.toolpath.json out/whiteboard.execution.json out/whiteboard.rrd \
+    --until 120 --room /environment/capture/out/Whiteboard/Whiteboard/Whiteboard.xml
+```
+
+(`/environment` is the environment folder, mounted read-only into these two services.) The first 2 minutes: every stroke touched, every dip reached, 2.3 mm mean error.
+
+To share a recording with one ngrok tunnel: `RRD=out/whiteboard.rrd docker compose up -d share`, then `ngrok http 9091`, and open `<address>/?url=<address>/recording.rrd`. The viewer and the recording come from one address; it takes about 20 s to load the first time.
+
 Tests, by stage:
 
 ```sh
@@ -77,4 +91,4 @@ docker compose run --rm robot-panda python -m unittest discover -s tools/robot-p
 | 3. Planner: PAL + studio → [toolpath](contracts/toolpath/TOOLPATH.md) | Done: continuous across canvas, palette and workspace frames |
 | 4. Robot adapter: Franka Panda in MuJoCo, shown in Rerun | In progress: a sprung brush under contact physics; the first 2 minutes paint cleanly (1.3 mm mean error); long runs drift |
 | 5. Swap the robot: UR5e | |
-| 6. Claude's paint, look and correct loop; a real studio from the [environment](../environment/); humanoid; real robot | Under way: intention by intention, taking stock after each |
+| 6. Claude's paint, look and correct loop; a real studio from the [environment](../environment/); humanoid; real robot | Under way: intention by intention, taking stock after each; the robot paints in the scanned room, end to end |

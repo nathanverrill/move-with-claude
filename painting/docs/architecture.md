@@ -97,18 +97,21 @@ The planner brings the brush down fast to 5 mm above the surface, then at 20 mm/
 
 ## Known issues
 
-- **Long runs drift.** Over the whole squirrel (85 minutes of arm time), the Panda degrades after a clean start: 3,846 of 4,583 strokes touched, 44 of 66 dips reached, a mean error of 37 mm (measured before the sprung brush). The likely cause is the warm-started solver settling into poor arm poses over many dips; not yet diagnosed.
+- **Long runs drift.** At the whiteboard it shows within two minutes: after a clean first minute, the error grows to a 9.5 mm mean (2.3 mm from the ready pose). Over the whole squirrel (85 minutes of arm time), the Panda degrades after a clean start: 3,846 of 4,583 strokes touched, 44 of 66 dips reached, a mean error of 37 mm (measured before the sprung brush). The likely cause is the warm-started solver settling into poor arm poses over many dips; not yet diagnosed.
 - **The web viewer is heavy.** Rerun's browser viewer struggles with a recording of the whole painting (92 MB); two minutes (10 MB) loads.
 - **The preview has no canvas texture,** so a dry stroke cannot skip over the grain as real dry brush does, and a flat soft brush and a filbert paint alike.
 - **The planner doesn't use the brush's handling yet:** it paints every stroke at one speed and depth, whatever its pressure, start and end.
 
 ## Where it happens: the environment
 
-Painting is the first task of one project; `environment/` is where it happens. `environment/capture/` turns an iPhone scan into a MuJoCo model of the room and tests the Panda's reach in it, with the same robot and pinned tools. The **studio** file is the hand-off: `find_surface.py` already finds the canvas in a scan, and writing that out as a studio file is the next link. Until then, the planner uses the hand-written `contracts/studio/easel.studio.json`. The parts share contracts and pinned tools, never code.
+Painting is the first task of one project; `environment/` is where it happens. `environment/capture/` turns an iPhone scan into a MuJoCo model of the room and tests the Panda's reach in it, with the same robot and pinned tools. The **studio** file is the hand-off: `find_surface.py` finds the canvas in a scan, and `studio.py` writes the room's scene out as a studio, with where the robot stands (studio 1.1). The planner plans for it, and the robot adapter paints standing there, inside the room's MuJoCo model (`--room`). The baseline keeps the hand-written `contracts/studio/easel.studio.json`. The parts share contracts and pinned tools, never code; the environment folder is mounted read-only into the planner and robot adapter, to read its studios and rooms.
+
+The robot starts from Menagerie's home pose, or from a folded "ready" pose if home can't reach the first target (with the room loaded, home misses it by 19 cm, for a reason not yet found). At the whiteboard, the two start poses paint the same for the first minute (0.7 mm error) and then diverge: 2.3 mm mean error over two minutes from ready, 9.5 mm from home. That is the long-run drift (see the known issues), nudged by where the arm starts, not a cure.
 
 ## Ports
 
 | Port | Used by |
 |---|---|
 | 9090, 9876 | painting: Rerun's web viewer and its data server |
+| 9091 | painting: the viewer and a recording on one port (`share`, Caddy), for one ngrok tunnel |
 | 8772 | environment (capture): MuJoCo Studio |

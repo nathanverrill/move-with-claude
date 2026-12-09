@@ -20,7 +20,7 @@ Use existing open-source tools and libraries whenever possible: this is not an e
 - **One robot and one set of tools, pinned the same everywhere:** MuJoCo 4.1.0, mink 1.4.0, the Franka Panda from MuJoCo Menagerie at commit `526cc49`. Upgrade them together, in every part.
 - **Ports:**
   - environment: 8772 (MuJoCo Studio);
-  - painting: 9090 and 9876 (Rerun's viewer and its data).
+  - painting: 9090 and 9876 (Rerun's viewer and its data), 9091 (the viewer and a recording on one port, for sharing).
 
   Pick a new port for a new service, and add it here.
 - **ngrok:** a free account has one public address, so only one viewer can be shared at a time. Never add a second tunnel to the same address: ngrok then splits visitors between them.

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/nathanverrill/move-with-claude/painting/contracts/studio/studio-1.schema.json",
   "title": "Studio, version 1: where the canvas and palette are",
-  "description": "Configuration, not art: the poses of the canvas and palette in the workspace frame (mm, z up). A pose gives its frame's origin, its x and y axes, and the normal of its surface pointing toward the painter, all in workspace coordinates. See contracts/toolpath/TOOLPATH.md.",
+  "description": "Configuration, not art: the poses of the canvas and palette in the workspace frame (mm, z up), and (1.1) where the robot stands. A pose gives its frame's origin, its x and y axes, and the normal of its surface pointing toward the painter, all in workspace coordinates. See contracts/toolpath/TOOLPATH.md.",
   "type": "object",
   "required": ["studio", "canvas", "palette"],
   "additionalProperties": false,
@@ -16,6 +16,13 @@
         "width": { "type": "number", "exclusiveMinimum": 0 },
         "height": { "type": "number", "exclusiveMinimum": 0 }
       }
+    },
+    "robot": {
+      "description": "1.1: where the robot stands: its base, in mm in the workspace, and the direction it faces, in degrees about the workspace's z axis (0 faces +x, 90 faces +y).",
+      "type": "object",
+      "required": ["base", "facing"],
+      "additionalProperties": false,
+      "properties": { "base": { "$ref": "#/$defs/vector" }, "facing": { "type": "number" } }
     }
   },
   "$defs": {

@@ -1,0 +1,16 @@
+# One address for Rerun's web viewer and the recordings it plays, so a single ngrok tunnel can share both.
+# Open /?url=<this address>/recording.rrd (the one RRD names), or /recordings/<name>.rrd (out/recordings/).
+:9091 {
+	handle /recording.rrd {
+		rewrite * /{$RRD}
+		root * /work
+		file_server
+	}
+	handle_path /recordings/* {
+		root * /work/out/recordings
+		file_server
+	}
+	handle {
+		reverse_proxy viewer:9090
+	}
+}

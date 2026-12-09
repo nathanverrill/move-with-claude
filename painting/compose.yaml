@@ -14,14 +14,14 @@ services:
 
   planner:        # PAL + studio -> toolpath: python tools/planner/plan.py <in.pal.json> <studio.json> <out.toolpath.json>
     image: python:3.13-slim
-    volumes: [".:/work"]
+    volumes: [".:/work", "../environment:/environment:ro"]   # the environment's studios and rooms, read-only
     working_dir: /work
 
   robot-panda:    # toolpath -> Franka Panda in MuJoCo -> execution result and Rerun recording:
                   # python tools/robot-panda/run.py <in.toolpath.json> <out.execution.json> <out.rrd> [--until S]
     build: tools/robot-panda
     image: painting-robot-panda
-    volumes: [".:/work"]
+    volumes: [".:/work", "../environment:/environment:ro"]
     working_dir: /work
 
   viewer:         # Rerun's web viewer for a recording: RRD=<file.rrd> docker compose up -d viewer, then open
@@ -31,3 +31,11 @@ services:
     working_dir: /work
     command: rerun --web-viewer --bind 0.0.0.0 --port 9876 --web-viewer-port 9090 ${RRD:-baseline/squirrel/panda.rrd}
     ports: ["127.0.0.1:9090:9090", "127.0.0.1:9876:9876"]
+
+  share:          # the viewer and its recording on one port (9091), to share with a single ngrok tunnel:
+                  # RRD=<file.rrd> docker compose up -d share, then ngrok http 9091; open <address>/?url=<address>/recording.rrd
+    image: caddy:2.10.2
+    volumes: [".:/work:ro", "./tools/share/Caddyfile:/etc/caddy/Caddyfile:ro"]
+    environment: ["RRD=${RRD:-baseline/squirrel/panda.rrd}"]
+    ports: ["9091:9091"]               # also on the local network, for the describe page; read-only
+    depends_on: [viewer]
