@@ -9,7 +9,7 @@ The parts pass each other only contract files. The studio file (where the canvas
 
 ## Keep it simple
 
-Do not over-engineer. Write the simplest code that does the job and is easy to read: fewer lines, fewer moving parts, a short script over a framework, no options nobody asked for. When you touch existing code, simplify it rather than add to it. Services run in Docker (`docker compose`). Know-how lives in agents (`.claude/agents/`), skills (`.claude/skills/`) and small scripts, as in [Craft with Claude](https://github.com/nathanverrill/craft-with-claude), not in big code or long instructions here.
+Do not over-engineer. Write the simplest code that does the job and is easy to read: fewer lines, fewer moving parts, a short script over a framework, no options nobody asked for. When you touch existing code, simplify it rather than add to it. Services run in Docker (`docker compose`): one image per part, with its tools as plain scripts and modules. **Never split work into many containers (a container per stage, per step or per tool) without asking first.** Know-how lives in agents (`.claude/agents/`), skills (`.claude/skills/`) and small scripts, as in [Craft with Claude](https://github.com/nathanverrill/craft-with-claude), not in big code or long instructions here.
 
 ## Use open source
 
