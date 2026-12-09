@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nathanverrill/move-with-claude/painting/contracts/execution/execution-1.schema.json",
+  "title": "Execution result, version 1: what a robot actually did",
+  "description": "Written by a robot adapter, simulated or real, after following a toolpath. See EXECUTION.md.",
+  "type": "object",
+  "required": ["execution", "source", "robot", "strokes", "dips", "failures", "summary"],
+  "additionalProperties": false,
+  "properties": {
+    "execution": { "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "source": {
+      "type": "object",
+      "required": ["toolpath"],
+      "properties": { "toolpath": { "type": "string" }, "pal": { "type": "string" }, "title": { "type": "string" } }
+    },
+    "robot": {
+      "description": "What executed it: the robot, its model and controller, and whether it was simulated.",
+      "type": "object",
+      "required": ["name", "simulated"],
+      "properties": { "name": { "type": "string" }, "simulated": { "type": "boolean" } }
+    },
+    "strokes": {
+      "description": "One entry per toolpath paint segment, in order.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["stroke", "touched", "contact_fraction", "error_mm"],
+        "additionalProperties": false,
+        "properties": {
+          "stroke": { "description": "The PAL stroke ID.", "type": "string" },
+          "touched": { "description": "[first, last] time the brush touched the canvas, s; null if it never did.", "type": ["array", "null"], "prefixItems": [{ "type": "number" }, { "type": "number" }], "items": false },
+          "contact_fraction": { "description": "Share of the planned contact the brush actually touched for, 0-1.", "type": "number", "minimum": 0, "maximum": 1 },
+          "error_mm": {
+            "description": "Distance between achieved and planned brush tip while it should have touched, mm.",
+            "type": "object", "required": ["mean", "max"], "additionalProperties": false,
+            "properties": { "mean": { "type": "number", "minimum": 0 }, "max": { "type": "number", "minimum": 0 } }
+          },
+          "path": { "description": "Achieved brush-tip positions while touching, [t, x, y, z] in the canvas frame, sampled.", "type": "array", "items": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } } }
+        }
+      }
+    },
+    "dips": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["paint", "t", "reached"],
+        "additionalProperties": false,
+        "properties": { "paint": { "type": "string" }, "t": { "type": "number" }, "reached": { "type": "boolean" } }
+      }
+    },
+    "failures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["t", "kind", "detail"],
+        "additionalProperties": false,
+        "properties": {
+          "t": { "type": "number" },
+          "kind": { "enum": ["unreachable", "tracking", "no_contact", "missed_dip"] },
+          "stroke": { "type": "string" },
+          "detail": { "type": "string" }
+        }
+      }
+    },
+    "summary": { "type": "object" }
+  }
+}

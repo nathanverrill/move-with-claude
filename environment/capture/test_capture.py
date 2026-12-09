@@ -55,16 +55,3 @@ class ConvertTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-class StudioTest(unittest.TestCase):
-    def test_the_whiteboard_scene_becomes_a_studio(self):
-        from studio import studio
-        s = studio("scenes/whiteboard-panda.xml", 600, 450)
-        c, p, r = s["canvas"], s["palette"], s["robot"]
-        centre = np.array(c["origin"]) + np.array(c["x_axis"]) * 300 + np.array(c["y_axis"]) * 225
-        self.assertLess(np.linalg.norm(centre - [-199, 472, 1207]), 1)          # centred on the surface
-        self.assertGreater(np.dot(c["normal"], np.array(r["base"]) - centre), 0)  # facing the robot
-        self.assertLess(c["y_axis"][2], 0)                                        # y runs down the canvas
-        self.assertEqual(p["origin"][2], r["base"][2])                            # the palette on the robot's table
-        self.assertEqual((r["base"], r["facing"]), ([-437.0, 90.0, 760.0], 58.1))

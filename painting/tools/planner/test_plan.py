@@ -1,5 +1,5 @@
 """The planner turns the squirrel baseline into a continuous, correctly ordered toolpath.
-Run from painting/: docker compose run --rm painting python -m unittest discover -s tools"""
+Run from painting/: docker compose run --rm planner python -m unittest discover -s tools/planner"""
 
 import json
 import math
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import plan
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 class SquirrelTest(unittest.TestCase):

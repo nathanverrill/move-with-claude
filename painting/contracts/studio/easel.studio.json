@@ -1,5 +1,5 @@
 {
-  "studio": "1.1",
+  "studio": "1.0",
   "canvas": {
     "origin": [-300, 0, 1425],
     "x_axis": [1, 0, 0],
@@ -13,6 +13,5 @@
     "normal": [0, 0, 1],
     "width": 200,
     "height": 300
-  },
-  "robot": { "base": [-150, -620, 550], "facing": 90 }
+  }
 }

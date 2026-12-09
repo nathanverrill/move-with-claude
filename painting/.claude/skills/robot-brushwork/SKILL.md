@@ -130,7 +130,7 @@ means the handle leans back against the travel (pulled).
 
 ## Where our stack stands
 
-What `tools/plan.py` and `tools/robot.py` do now,
+What `tools/planner/plan.py` and `tools/robot-panda/run.py` do now,
 against the values above:
 
 - **Touch-down:**

@@ -1,19 +1,33 @@
-# Painting: one image for everything. Run from painting/:
-#   docker compose run --rm painting python tools/paint.py <in.pal.json> <out.png> [--views]
-#   docker compose run --rm painting python tools/robot.py <in.pal.json> <studio.json> <out.rrd> [--until S]
-#   docker compose run --rm painting python -m unittest discover -s tools
+# Painting v2: each stage is a container that reads and writes contract files. Run from painting/:
+#   docker compose run --rm <stage> <command>        (see README.md for the whole pipeline)
 name: move-with-claude
 services:
-  painting:
-    build: .
-    image: painting
-    volumes: [".:/work", "../environment:/environment:ro"]   # the environment's studios and rooms, read-only
+  schema-check:   # check a contract: schema-check --schemafile contracts/pal/pal.schema.json <file>
+    build: tools/schema-check
+    volumes: [".:/work"]
+    working_dir: /work
+
+  preview:        # PAL -> PNG with Cairo: python3 tools/preview/render.py <in.pal.json> <out.png>
+    build: tools/preview
+    volumes: [".:/work"]
+    working_dir: /work
+
+  planner:        # PAL + studio -> toolpath: python tools/planner/plan.py <in.pal.json> <studio.json> <out.toolpath.json>
+    image: python:3.13-slim
+    volumes: [".:/work"]
+    working_dir: /work
+
+  robot-panda:    # toolpath -> Franka Panda in MuJoCo -> execution result and Rerun recording:
+                  # python tools/robot-panda/run.py <in.toolpath.json> <out.execution.json> <out.rrd> [--until S]
+    build: tools/robot-panda
+    image: painting-robot-panda
+    volumes: [".:/work"]
     working_dir: /work
 
   viewer:         # Rerun's web viewer for a recording: RRD=<file.rrd> docker compose up -d viewer, then open
                   # http://localhost:9090/?url=rerun%2Bhttp%3A%2F%2Flocalhost%3A9876%2Fproxy
-    image: painting
+    image: painting-robot-panda
     volumes: [".:/work"]
     working_dir: /work
-    command: rerun --web-viewer --bind 0.0.0.0 --port 9876 --web-viewer-port 9090 ${RRD:-out/painting.rrd}
+    command: rerun --web-viewer --bind 0.0.0.0 --port 9876 --web-viewer-port 9090 ${RRD:-baseline/squirrel/panda.rrd}
     ports: ["127.0.0.1:9090:9090", "127.0.0.1:9876:9876"]

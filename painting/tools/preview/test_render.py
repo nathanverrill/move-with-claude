@@ -1,6 +1,6 @@
 """The preview paints every stroke of the squirrel baseline in order, with real brushes, and the way a
 stroke is handled changes its mark.
-Run from painting/: docker compose run --rm painting python -m unittest discover -s tools"""
+Run from painting/: docker compose run --rm preview python3 -m unittest discover -s tools/preview"""
 
 import json
 import unittest
@@ -8,9 +8,9 @@ from pathlib import Path
 
 import numpy as np
 
-import paint as render
+import render
 
-PAL = Path(__file__).resolve().parents[1] / "baseline" / "squirrel" / "squirrel.pal.json"
+PAL = Path(__file__).resolve().parents[2] / "baseline" / "squirrel" / "squirrel.pal.json"
 
 
 def mark(stroke, shape="round"):
@@ -19,8 +19,9 @@ def mark(stroke, shape="round"):
            "brushes": {"b": {"shape": shape, "size": 8}},
            "passes": [{"id": "p", "strokes": [{"id": "s", "type": "stroke", "paint": "ink", "brush": "b",
                                               "path": [[10, 20], [90, 20]], **stroke}]}]}
-    image, _ = render.render(doc, 2.5)
-    return 255 - np.asarray(image, float).mean(axis=2)
+    surface, _ = render.render(doc, 2.5)
+    px = np.ndarray((surface.get_height(), surface.get_stride() // 4, 4), np.uint8, surface.get_data())[:, :surface.get_width(), :3]
+    return 255 - px.mean(axis=2)
 
 
 def width_at(dark, x_mm):
@@ -31,7 +32,7 @@ class SquirrelTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.doc = json.loads(PAL.read_text())
-        cls.image, cls.drawn = render.render(cls.doc, 2.5)
+        cls.surface, cls.drawn = render.render(cls.doc, 2.5)
 
     def test_every_stroke_in_order(self):
         ids = [s["id"] for p in self.doc["passes"] for s in p["strokes"]]
@@ -39,9 +40,10 @@ class SquirrelTest(unittest.TestCase):
         self.assertEqual(self.drawn, ids)
 
     def test_size_and_the_squirrel_is_there(self):
-        self.assertEqual(self.image.size, (1500, 1125))
+        self.assertEqual((self.surface.get_width(), self.surface.get_height()), (1500, 1125))
         # the middle of the tail, at (292, 205) mm, is the squirrel's orange
-        r, g, b = self.image.getpixel((round(292 * 2.5), round(205 * 2.5)))
+        px = np.ndarray((1125, self.surface.get_stride() // 4, 4), np.uint8, self.surface.get_data())
+        b, g, r, _ = px[round(205 * 2.5), round(292 * 2.5)]
         self.assertTrue(r > g > b, (r, g, b))
 
 

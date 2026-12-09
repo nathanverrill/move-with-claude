@@ -1,6 +1,6 @@
 """Convert v1 stroke plans (the format the baseline generator writes) into a PAL document.
 
-    python3 tools/v1_to_pal.py --title "..." --size 600x450 --ground naples-yellow/titanium-white:0.5 \
+    python3 tools/pal/v1_to_pal.py --title "..." --size 600x450 --ground naples-yellow/titanium-white:0.5 \
         baseline/squirrel/plans/p1 ... p6 > baseline/squirrel/squirrel.pal.json
 
 Each plan file is one pass; its name is the pass ID. v1 lines: `# name`, `brush COLOUR SIZE [OPACITY]

@@ -1,5 +1,5 @@
 """The squirrel baseline converts to the PAL document in the repo, stroke for stroke.
-Run from painting/: docker compose run --rm painting python -m unittest discover -s tools"""
+Run from painting/: python3 -m unittest discover -s tools/pal"""
 
 import json
 import unittest
@@ -7,7 +7,7 @@ from pathlib import Path
 
 from v1_to_pal import convert, dump
 
-BASE = Path(__file__).resolve().parents[1] / "baseline" / "squirrel"
+BASE = Path(__file__).resolve().parents[2] / "baseline" / "squirrel"
 
 
 class SquirrelTest(unittest.TestCase):

@@ -1,5 +1,5 @@
 """Realizing keeps the intention: same seed, same painting; freedom bounds how far a stroke moves.
-Run from painting/: docker compose run --rm painting python -m unittest discover -s tools"""
+Run from painting/: docker compose run --rm planner python -m unittest discover -s tools/realize"""
 
 import json
 import math
@@ -8,7 +8,7 @@ from pathlib import Path
 
 from realize import FREEDOM, realize
 
-SQUIRREL = Path(__file__).resolve().parents[1] / "baseline/squirrel/squirrel.pal.json"
+SQUIRREL = Path(__file__).resolve().parents[2] / "baseline/squirrel/squirrel.pal.json"
 
 
 class RealizeTest(unittest.TestCase):
