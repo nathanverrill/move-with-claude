@@ -1,4 +1,4 @@
-"""'Red rowing boat under a willow, misty autumn morning', in Monet's manner, written as PAL 1.3.
+"""'Red rowing boat under a willow, misty autumn morning', in Monet's manner, written as PAL.
 
     python3 generate.py [out.pal.json] [--upto N]
 
@@ -490,7 +490,7 @@ if __name__ == "__main__":
     out = next((a for a in args if a.endswith(".json")), str(Path(__file__).parent / "rowing-boat.pal.json"))
     for f in PASSES[:upto]:
         f()
-    doc = {"pal": "1.3", "title": "Red rowing boat under a willow, misty autumn morning (in Monet's manner)",
+    doc = {"title": "Red rowing boat under a willow, misty autumn morning (in Monet's manner)",
            "canvas": {"width": W, "height": H, "ground": "#efe6d6"},
            "paints": paints, "brushes": brushes, "passes": passes}
     Path(out).write_text(json.dumps(doc, indent=1))

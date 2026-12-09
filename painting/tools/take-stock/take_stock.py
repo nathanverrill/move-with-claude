@@ -3,10 +3,7 @@ the take-stock skill (WAYS), it transforms the whole painting, shows that one vi
 sees nothing else, and maps what the reviewer saw back onto the painting. All the ways run at once;
 the painting is never changed.
 
-    python3 tools/take-stock/take_stock.py <painting.png> <out.stock.json> [--pal <painting.pal.json>] [--model opus]
-
-With --pal, it also reads how the painting is described (too_exact.py): where it is written more
-like a machine than a hand. That is code, not a reviewer: instant and free.
+    python3 tools/take-stock/take_stock.py <painting.png> <out.stock.json> [--model opus]
 
 Run from painting/ on the host: each transform runs in the preview container (views.py, painting in
 on stdin, view out on stdout, nothing written to disk), and each reviewer is Claude Code (`claude -p`,
@@ -24,8 +21,6 @@ Comparing the stock with the intent, and deciding what to change, is the painter
 """
 
 import argparse
-
-from too_exact import too_exact
 import base64
 import json
 import math
@@ -150,17 +145,13 @@ if __name__ == "__main__":
     ap.add_argument("painting")
     ap.add_argument("out")
     ap.add_argument("--model", default="opus")
-    ap.add_argument("--pal", help="the painting's PAL (before realize), to check how exactly it is described")
     a = ap.parse_args()
     stock = {"painting": a.painting, **take_stock(open(a.painting, "rb").read(), a.model)}
-    if a.pal:
-        stock["too_exact"] = too_exact(json.load(open(a.pal)))
+
     open(a.out, "w").write(json.dumps(stock, indent=1))
     issues = [g for g in stock["groups"] if g["kind"] == "issue"]
     print(f"{len(stock['notes'])} notes from {len(stock['views'])} views; {len(issues)} places with issues, "
           f"{sum(g['discovery'] for g in issues)} found only in changed views; ${stock['cost_usd']:.2f}. {a.out}")
-    for pid, signs in stock.get("too_exact", {}).items():
-        print(f"  too exact, {pid}: " + "; ".join(signs))
     if "slop" in stock["overall"]:
         print(f"  AI slop? {stock['overall']['slop']}")
     for g in issues:

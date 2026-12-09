@@ -22,7 +22,6 @@ per pass and by type.
 import argparse
 import json
 import math
-import sys
 from collections import Counter
 
 import cairo
@@ -117,8 +116,6 @@ def tracks(s, size):
 
 def render(doc, px_per_mm=2.5):
     """Returns the Cairo surface (for PNG) and the IDs of the strokes painted, in the order painted."""
-    if doc["pal"].split(".")[0] != "1":
-        sys.exit(f"PAL {doc['pal']}: this renderer reads PAL 1.x")
     c = doc["canvas"]
     w, h = round(c["width"] * px_per_mm), round(c["height"] * px_per_mm)
     canvas = Canvas(w, h, rgb(c["ground"]))

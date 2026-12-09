@@ -15,7 +15,7 @@ PAL = Path(__file__).resolve().parents[2] / "baseline" / "squirrel" / "squirrel.
 
 def mark(stroke, shape="round"):
     """One stroke on a small white canvas; returns how dark each pixel is (0-255)."""
-    doc = {"pal": "1.4", "canvas": {"width": 100, "height": 40, "ground": "#ffffff"}, "paints": {"ink": {"color": "#000000"}},
+    doc = {"canvas": {"width": 100, "height": 40, "ground": "#ffffff"}, "paints": {"ink": {"color": "#000000"}},
            "brushes": {"b": {"shape": shape, "size": 8}},
            "passes": [{"id": "p", "strokes": [{"id": "s", "type": "stroke", "paint": "ink", "brush": "b",
                                               "path": [[10, 20], [90, 20]], **stroke}]}]}

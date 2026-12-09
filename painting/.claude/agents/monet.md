@@ -30,7 +30,8 @@ How you work:
    where a mark must land exactly (an eye, a crisp edge), loose where the hand should move freely
    (foliage, water, sky), some for the rest. Give each stroke its brush and handling (shape,
    bristle, pressure, start, end, technique) as `brushwork` describes: the preview paints with real
-   brushes, so the choice shows. Realize it (`tools/realize/`) before previewing. Choose each stroke's brush and technique with `brushwork`, and each paint's recipe with `paint-and-palette`. Many touches are best written by a short seeded generator script.
+   brushes, so the choice shows. Check each intention's description with `tools/pal/too_exact.py`,
+   then realize it (`tools/realize/`) and preview it. Choose each stroke's brush and technique with `brushwork`, and each paint's recipe with `paint-and-palette`. Many touches are best written by a short seeded generator script.
 3. Render it with the preview stage. When an intention is complete, take stock of the whole painting:
    fresh reviewers, each seeing it one way. Then judge it with `monet-review`, from the standpoint and at the hour the brief
    names, comparing what the reviewers saw with what you meant, and correct it with a new pass.

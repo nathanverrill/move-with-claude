@@ -49,7 +49,7 @@ def paint(text):
 
 
 def convert(files, title, width, height, ground):
-    doc = {"pal": "1.0", "title": title, "canvas": {"width": width, "height": height, "ground": paint(ground)["color"]},
+    doc = {"title": title, "canvas": {"width": width, "height": height, "ground": paint(ground)["color"]},
            "paints": {}, "brushes": {}, "passes": []}
     for f in files:
         pass_id = Path(f).name

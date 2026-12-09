@@ -146,7 +146,7 @@ footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
 <div class="facts">
 <div><b>4,560</b><span>strokes in the squirrel, 57 paints</span></div>
 <div><b>9,298</b><span>toolpath segments, joined to 0.05 mm</span></div>
-<div><b>14.8 / 255</b><span>mean pixel difference, v2 preview vs v1</span></div>
+<div><b>6</b><span>ways of looking when taking stock, each by a fresh reviewer</span></div>
 <div><b>1.5 mm</b><span>mean brush error, first 2 minutes on the Panda</span></div>
 </div>
 </div></section>
@@ -209,9 +209,9 @@ footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
 <section class="band" id="contracts"><div class="in two">
 <div>
 <h2>Contracts: the only thing parts share</h2>
-<p>Each contract is a JSON Schema (2020-12) with a version in the file, checked by <code>check-jsonschema</code>. A new optional field is a minor version; anything else is a new major, and readers refuse majors they do not know.</p>
+<p>Each contract is a JSON Schema (2020-12), checked by <code>check-jsonschema</code>. PAL is ours and still being shaped, so it has no version yet; the studio, toolpath and execution result carry one.</p>
 <table class="stack"><thead><tr><th>Contract</th><th>Says</th></tr></thead><tbody>
-<tr><td>PAL 1.1</td><td>The intended painting, in millimetres on the canvas: no robot, joints, timing or palette positions.</td></tr>
+<tr><td>PAL</td><td>The intended painting, in millimetres on the canvas: no robot, joints, timing or palette positions.</td></tr>
 <tr><td>studio-1</td><td>Where the canvas and palette are in the room, with each surface's axes and its normal written out.</td></tr>
 <tr><td>toolpath-1</td><td>Where the brush tip goes and when: paint segments in the canvas frame, dips in the palette frame, travel in the workspace.</td></tr>
 <tr><td>execution-1</td><td>What the robot did: contact and error per stroke, each dip, and timestamped failures.</td></tr>

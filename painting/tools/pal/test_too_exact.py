@@ -1,5 +1,5 @@
 """Too exact finds the signs of a mechanically described painting, and stays quiet for a varied one.
-Run from painting/: docker compose run --rm planner python -m unittest tools/take-stock/test_too_exact.py"""
+Run from painting/: python3 -m unittest discover -s tools/pal"""
 
 import random
 import unittest

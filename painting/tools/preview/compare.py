@@ -5,6 +5,10 @@
 It reports the mean difference per pixel (0-255, averaged over the colour channels) at full size,
 and again at 40 x 30 pixels: the painting seen from across a room, where brushwork no longer shows
 but composition, colour and value do.
+
+A sanity check, not a score: neither render is the truth (v1's was an earlier software guess at
+paint), so it says the same painting came through intact (no missing pass, wrong colour or misplaced
+strokes show as a jump), not that one looks more like paint. Don't tune toward it.
 """
 
 import sys

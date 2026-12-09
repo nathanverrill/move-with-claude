@@ -73,8 +73,6 @@ def wells_for(pal, palette):
 
 
 def plan(pal, studio, source=""):
-    if pal["pal"].split(".")[0] != "1":
-        sys.exit(f"PAL {pal['pal']}: this planner reads PAL 1.x")
     canvas, palette = studio["canvas"], studio["palette"]
     wells = wells_for(pal, palette)
     segments = []

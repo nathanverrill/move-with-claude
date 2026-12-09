@@ -291,7 +291,7 @@ mistakes.**
 
 ## Writing strokes in PAL
 
-PAL (1.4) says each stroke the way this skill describes it. Choose them as a painter would, and the
+PAL says each stroke the way this skill describes it. Choose them as a painter would, and the
 preview paints them with real brushes, so the choice shows.
 
 **The brush:** `shape` and `size` (the width of its mark at medium pressure), and its `bristle`.
@@ -316,3 +316,9 @@ preview paints them with real brushes, so the choice shows.
 
 PAL does not yet say the angle of the brush to the canvas or how fast it moves. Choose the brush,
 pressure and ends so the mark is the one you mean.
+
+**Check the description before painting it.** `python3 tools/pal/too_exact.py <painting.pal.json>`
+says where an intention is written more like a machine than a hand: no freedom, one handling for
+every stroke, one brush size or opacity throughout, marks all the same length or turned the same way,
+strokes ruled straight or level, marks on whole millimetres or evenly spaced. Sometimes exact is meant
+(a crisp edge, a level horizon); otherwise vary it.

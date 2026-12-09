@@ -1,8 +1,9 @@
 """Too exact? Read a painting's PAL and say, in a painter's words, where it is described more like a
-machine than a hand: the signs that make a painting look generated. It reads the intention (PAL
-before realize), changes nothing, and is advice like any other way of taking stock.
+machine than a hand: the signs that make a painting look generated. Use it while writing, on each
+intention before it is painted; taking stock is about the image, this is about the description. It
+reads the intention (PAL before realize), changes nothing, and is advice.
 
-    docker compose run --rm planner python tools/take-stock/too_exact.py <painting.pal.json>
+    python3 tools/pal/too_exact.py <painting.pal.json>
 
 Per pass (one intention), with at least MANY marks:
 - no freedom: painted exactly as written (PAL's `freedom`)

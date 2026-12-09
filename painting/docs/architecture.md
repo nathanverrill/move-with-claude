@@ -34,7 +34,7 @@ Each stage is a small command-line tool that reads contract files and writes the
 
 | Contract | Spec | Schema | Says |
 |---|---|---|---|
-| **PAL** | `contracts/pal/PAL.md` | `pal-1.schema.json` | The intended painting: canvas, paints, brushes, passes of strokes. |
+| **PAL** | `contracts/pal/PAL.md` | `pal.schema.json` | The intended painting: canvas, paints, brushes, passes of strokes. |
 | **Studio** | `contracts/toolpath/TOOLPATH.md` | `contracts/studio/studio-1.schema.json` | Where the canvas and palette are. Configuration, not art. |
 | **Toolpath** | `contracts/toolpath/TOOLPATH.md` | `toolpath-1.schema.json` | Where the brush tip goes, and when. |
 | **Execution result** | `contracts/execution/EXECUTION.md` | `execution-1.schema.json` | What a robot actually did. |
@@ -70,7 +70,7 @@ This lets Claude tell an **artistic** problem (the plan is wrong) from an **exec
 
 ### Versions and validation
 
-Each contract has its version in its files (`"pal": "1.1"`). A new optional field is a minor version (PAL 1.1 added a dab's `angle`; PAL 1.2 a pass's `check`). Anything else is a new major version with a new schema file, and readers refuse majors they do not know. All four are checked with `check-jsonschema`. Checks a schema cannot express, such as whether a stroke's paint exists, belong to the stage that reads the file.
+PAL is still being shaped, so it has no version yet: its fields change as the painting needs them. The studio, toolpath and execution result carry their version in their files (`"toolpath": "1.0"`): a new optional field is a minor version, anything else a new major version with a new schema file, and readers refuse majors they do not know. All four are checked with `check-jsonschema`. Checks a schema cannot express, such as whether a stroke's paint exists, belong to the stage that reads the file.
 
 ## Taking stock: changing how the painting is seen
 
@@ -85,7 +85,7 @@ the same:
   a changed view is a discovery.
 - `when.py` says when to look: **when an intention is complete.**
   - In PAL a pass is one intention ("trunk and limbs", "foliage in sun").
-  - Since PAL 1.2, the painter can say in words what completing each one means (`check`).
+  - The painter can say in words what completing each one means (`check`).
   - A pass the robot got wrong is a pause too.
   - Pauses follow what is being made, not stroke counts: a ten-stroke pass that sets the tree's
     silhouette gets a look, and a thousand strokes of leaves get one.
@@ -134,7 +134,7 @@ The next steps:
 - **Correct the problems** found at each pause and judge the result, rather than only counting issues.
 - **Which views earn their place?** Count which views find problems the others miss.
 
-The skill `take-stock` tells painters how to use it.
+The skill `take-stock` tells painters how to use it. Taking stock looks only at the image. How a painting is *described* is checked separately, while writing it: `tools/pal/too_exact.py` reads an intention's PAL and says where it is written more like a machine than a hand (no freedom, one handling or brush size throughout, ruled or gridded marks).
 
 ## Regression baseline
 
@@ -152,7 +152,7 @@ Every stage is tested on it, and generated files (toolpaths, execution results, 
 |---|---|---|
 | 0. Skeleton, baseline, rules | Done | The baseline's generator writes the same plans without v1 code. |
 | 1. PAL | Done | The squirrel fully in PAL: 4,560 strokes matching v1's canvas state exactly. |
-| 2. Preview: PAL → PNG | Done | Claude can look again, at real brush marks (MyPaint). 20.1/255 mean pixel difference from v1 (13.0 seen from across a room); see the baseline's README. |
+| 2. Preview: PAL → PNG | Done | Claude can look again, at real brush marks (MyPaint). The squirrel comes through intact (a sanity check against v1's render; see the baseline's README). |
 | 3. Planner: PAL + studio → toolpath | Done | Every stroke in PAL order; continuous across canvas, palette and workspace frames to 0.05 mm. |
 | 4. Robot adapter: Franka Panda, in Rerun | In progress | The toolpath on a physics-simulated Panda, recorded for Rerun, with an execution result. The first 2 minutes: every stroke touched, every dip reached, 1.5 mm mean error. |
 | 5. Swap the robot: UR5e | | No change to PAL, the planner or the generators. |

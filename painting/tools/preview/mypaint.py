@@ -74,6 +74,8 @@ class Canvas:
         for name, value in (("color_h", h), ("color_s", s), ("color_v", v), ("radius_logarithmic", math.log(radius))):
             L.mypaint_brush_set_base_value(b, setting(name), value)
         L.mypaint_brush_set_base_value(b, setting("opaque"), L.mypaint_brush_get_base_value(b, setting("opaque")) * opacity)
+        if opacity < 1:                           # so the stroke, not each overlapping dab, has that opacity
+            L.mypaint_brush_set_base_value(b, setting("opaque_linearize"), 0.9)
         L.mypaint_brush_new_stroke(b)
         L.mypaint_surface_begin_atomic(self.surface)
         L.mypaint_brush_stroke_to(b, self.surface, points[0][0], points[0][1], 0, 0, 0, 1.0)   # set down, unpainted

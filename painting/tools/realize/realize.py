@@ -4,7 +4,7 @@
 
 A painter doesn't put a stroke at an exact point; they put it somewhere around there, a little
 heavier or lighter, a little longer or shorter, and the intention stays recognisable. A pass says how
-much freedom it has, in a word (PAL 1.3, `freedom`):
+much freedom it has, in a word (`freedom`):
 - tight: a highlight in an eye; almost exactly as written
 - some:  most painting
 - loose: a broad, expressive patch of foliage

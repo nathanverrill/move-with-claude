@@ -18,7 +18,7 @@ You need [Docker](https://www.docker.com/products/docker-desktop/). From `painti
 B=baseline/squirrel
 
 # 1. the painting, in PAL: check it against its schema
-docker compose run --rm schema-check --schemafile contracts/pal/pal-1.schema.json $B/squirrel.pal.json
+docker compose run --rm schema-check --schemafile contracts/pal/pal.schema.json $B/squirrel.pal.json
 
 # 2. preview it: PAL -> PNG, and compare it with v1's render
 docker compose run --rm preview python3 tools/preview/render.py $B/squirrel.pal.json $B/v2-preview.png

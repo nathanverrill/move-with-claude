@@ -2,7 +2,7 @@
 #   docker compose run --rm <stage> <command>        (see README.md for the whole pipeline)
 name: move-with-claude
 services:
-  schema-check:   # check a contract: schema-check --schemafile contracts/pal/pal-1.schema.json <file>
+  schema-check:   # check a contract: schema-check --schemafile contracts/pal/pal.schema.json <file>
     build: tools/schema-check
     volumes: [".:/work"]
     working_dir: /work
