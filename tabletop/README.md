@@ -27,10 +27,9 @@ The seed nudges each block up to 2 cm and turns it up to ±23°, so the agent ne
 
 Everything is kept in `out/runs/<name>/`:
 - **`bodies/`:** every raw model request and response, exactly as Claude Code sent and received them. Claude Code's built-in `OTEL_LOG_RAW_API_BODIES` writes them, and `index.jsonl` pairs each request with its response. Each response holds its usage: input, output, cache reads, and cache writes for 5 minutes and 1 hour.
-- **`stream.jsonl`:** the message stream.
+- **`stream.jsonl`:** the message stream. Its last line has Claude Code's total time, turns and cost.
 - **`start.json` and `end.json`, plus `end.png`:** the world at the start and the end.
 - **`evaluate.json`:** the success checks.
-- **`report.md`:** one row per request, with its request ID, tokens, cache use, stop reason and tool calls, plus Claude Code's own total time and cost.
 
 `out/` is not kept in git: the logged bodies include the full system prompt, which carries details of the machine it ran on.
 

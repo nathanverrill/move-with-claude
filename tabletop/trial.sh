@@ -2,7 +2,7 @@
 # One trial: reset the task, give Claude Code only its objective, then evaluate. Everything is kept in
 # out/runs/<name>/: every raw model request and response body as Claude Code sent and received it
 # (OTEL_LOG_RAW_API_BODIES; usage and caching are in each response), the message stream, the start and end
-# of the world, the evaluation, and report.md (one row per request: tokens, cache reads and writes).
+# of the world and the evaluation.
 #   ./trial.sh tasks/<task>.json <seed> <name>
 set -e
 cd "$(dirname "$0")"
@@ -21,5 +21,4 @@ claude -p "$objective" --setting-sources project --permission-mode dontAsk --eff
 echo "{\"task\": \"$task\", \"seed\": $seed, \"wall_s\": $(( $(date +%s) - start ))}" > "$out/trial.json"
 $A evaluate > "$out/evaluate.json"
 $A observe --image > "$out/end.json" && cp out/view.png "$out/end.png"
-python3 report.py "$out" > /dev/null
 cat "$out/evaluate.json"
