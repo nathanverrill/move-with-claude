@@ -1,0 +1,40 @@
+code	theme	maker	id	title
+AM-ACT	hardware	Aaed Musa	GakFB8Tdd98	I Built an Internal Cycloidal Robotic Actuator
+AM-DOG	hardware	Aaed Musa	GFLa1b1juUo	I Built an Even Better Robot Dog
+AM-TEST	hardware	Aaed Musa	gxXatMr0LX4	I Built a Robotic Actuator... Lets Test it!
+SKY-ACT	hardware	Skyentific	BRIG5zAijs4	Robot Actuator (Brushless Motor Robotic Joint)
+SKY-SIM	sim	Skyentific	Eb2zuQxOBlY	Simulation took Control of my Robot Arm (NVIDIA Isaac Sim)
+JB-ARM	hardware	James Bruton	1oVEH2k6rjY	Building a Force Driven Robot Arm #1
+JB-WALK	hardware	James Bruton	JWvH5PHKK74	My Walking Robotic History
+SMH-HARD	build	Stuff Made Here	vJ43DjwLPGA	Why is this task so difficult for machines?
+SMH-GOLF	build	Stuff Made Here	2OfjZ3ORJfc	Robot golf vs holes that keep getting harder
+LR-ACT	learning	LeRobot community	-tkEMLOLEwo	Train an ACT Policy for the SO-101 Robot with LeRobot
+LR-TIPS	learning	LeRobot community	pfwE4jjMMws	LeRobot ACT Training Tips
+LR-REC	learning	Simon Alibert (LeRobot)	n_Ljp_xuFEM	Record Dataset: LeRobot Tutorial #4
+LR-VS	learning	LeRobot community	HYV75DvH0Sg	Can $300 AI Robot Arms Learn to Hand Off? (ACT vs SmolVLA)
+LR-HOME	learning	LeRobot community	DeBLc2D6bvg	Running AI robotics experiments at home with LeRobot and SO-ARM100
+LR-DATA	learning	LeRobot community	LtE5BK6QLP8	How to collect a LeRobot Dataset - SO101 - GR00T N1 & ACT
+ALOHA	learning	Tony Zhao (Stanford)	pN4Ig_aTSUo	ALOHA: Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware
+UMI	learning	UMI team (Stanford/Columbia)	l1y20nulhNY	Universal Manipulation Interface: In-The-Wild Robot Teaching
+CC-DP	learning	Cheng Chi	M03sZFfW-qU	Diffusion Policy: LeRobot Research Presentation #2
+CC-BEY	learning	Cheng Chi	tvFvIEOBKfM	Robotics Beyond Algorithms (ETHZ Robot Learning 2026)
+RT-LBM	models	Russ Tedrake (MIT/TRI)	y05L6pYWBc0	Large Behavior Models for Dexterous Manipulation
+RT-STAN	models	Russ Tedrake (MIT/TRI)	TN1M6vg4CsQ	Multitask Transfer in TRI's Large Behavior Models
+JF-PTT	models	Jim Fan (NVIDIA)	_2NijXqBESI	The Physical Turing Test: Nvidia's Roadmap for Embodied AI
+KS-SW	models	K-Scale Labs	hXi3b3xXJFw	K-Scale's Open-Source Software for Humanoids
+DUCK	sim	Open Duck Mini community	N3evPHMl0aI	4096 Microducks learn to walk: Reinforcement Learning, explained
+ISAAC-Q	sim	Isaac Lab community	z62oU4hM1xM	How to Train a Custom Quadruped Robot to Walk Using Isaac Lab
+AR-CTRL	ros	Articulated Robotics	4VVrTCnxvSw	Using ros2_control to drive our robot
+AR-SYS	ros	Articulated Robotics	2JJApj-PNVk	Building a ros2_control System
+CN-LOB	learning	Chinese LeRobot community	M2JYmheF0hc	机械臂抓小龙虾，千元搞定开源具身智能模仿学习！(SO-ARM100 imitation learning for about 1,000 yuan)
+CN-ACT	learning	Chinese LeRobot community	Dz4KIq2fkZI	LeRobot训练SO 101机械臂ACT模型全流程解析 (training ACT on the SO-101, end to end)
+CN-ZERO	hardware	Chinese maker	j6RHOPIeTV8	【开源】从零到一先做个智能机械臂 (an open-source smart arm from scratch)
+ZHJ-DUMMY	hardware	Peng Zhihui (稚晖君)	F29vrvUwqS4	I made a DUMMY ROBOTIC ARM from scratch
+ZHJ-2023	hardware	Peng Zhihui (稚晖君), AgiBot	pdpjDEUK1zY	2023稚晖君具身智能机器人发布会 (AgiBot's 2023 embodied-robot launch)
+AGI-GO1	models	AgiBot	9dvygD4G93c	AgiBot GO-1: from VLA to ViLLA
+GAL-VLA	models	Wang He (王鹤), Galbot	YrcJ_jNPNYs	合成数据驱动的具身VLA大模型 (synthetic-data-driven embodied VLA models)
+GAL-TALK	models	Wang He (王鹤), Galbot	Puptr04av5g	和王鹤聊，具身智能的学术边缘史和资本轰炸后的人为乱象 (interview on embodied AI's history and hype)
+UT-WXX	models	Wang Xingxing (王兴兴), Unitree	cIaYqs1xNzk	宇樹科技創辦人王興興揭秘人形機器人發展方向 (Unitree's founder on where humanoids are going)
+UT-GALA	sim	Unitree (AI Talk)	y5XN3pZB0BQ	宇树机器人登上春晚幕后揭秘：数月训练、强化学习 (behind Unitree's Spring Festival Gala show: months of training, RL)
+MF-RL1	sim	MorvanZhou (莫烦Python)	sN3PN7LKPJs	#1 机械手臂从零开始 搭建结构 (robot arm from scratch: structure)
+MF-RL4	sim	MorvanZhou (莫烦Python)	n2v_yLShjE4	#4 机械手臂从零开始 加入强化学习算法 (robot arm from scratch: adding RL)

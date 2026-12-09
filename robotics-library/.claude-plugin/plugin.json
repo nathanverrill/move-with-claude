@@ -1,0 +1,5 @@
+{
+  "name": "robotics",
+  "version": "0.1.0",
+  "description": "Agents and skills for building robots and embodied AI, distilled from what leading robot makers and researchers teach on YouTube: actuators and mechanisms, building and iterating, teleoperation and imitation learning, robot foundation models, evaluation, sim-to-real and ros2_control."
+}

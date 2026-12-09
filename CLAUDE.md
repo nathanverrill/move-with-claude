@@ -9,7 +9,7 @@ The parts pass each other only contract files. The studio file (where the canvas
 
 ## Keep it simple
 
-Do not over-engineer. Write the simplest code that does the job and is easy to read: fewer lines, fewer moving parts, a short script over a framework, no options nobody asked for. When you touch existing code, simplify it rather than add to it. Services run in Docker (`docker compose`): one image per part, with its tools as plain scripts and modules. **Never split work into many containers (a container per stage, per step or per tool) without asking first.** Know-how lives in agents (`.claude/agents/`), skills (`.claude/skills/`) and small scripts, as in [Craft with Claude](https://github.com/nathanverrill/craft-with-claude), not in big code or long instructions here.
+Do not over-engineer. Write the simplest code that does the job and is easy to read: fewer lines, fewer moving parts, a short script over a framework, no options nobody asked for. When you touch existing code, simplify it rather than add to it. Default to plain scripts, or whatever suits the job best. Use Docker only for an application that is made, such as a web app, and never split one into many containers without asking first. Know-how lives in agents (`.claude/agents/`), skills (`.claude/skills/`) and small scripts, as in [Craft with Claude](https://github.com/nathanverrill/craft-with-claude), not in big code or long instructions here.
 
 ## Use open source
 
@@ -17,7 +17,7 @@ Use existing open-source tools and libraries whenever possible: this is not an e
 
 ## Shared across the project
 
-- **Every part stands alone.** A part never imports, mounts, builds on or reads files from another part, and never shares an image with one: any part may be deleted without breaking the rest. To reuse something, copy it into the part. Each part pins its own versions in its own image and upgrades them on its own. If copying ever becomes expensive, a versioned, published dependency that each part pins for itself keeps them independent; a path into another part never does.
+- **Every part stands alone.** A part never imports, mounts, builds on or reads files from another part, and never shares an environment or image with one: any part may be deleted without breaking the rest. To reuse something, copy it into the part. Each part pins its own versions and upgrades them on its own. If copying ever becomes expensive, a versioned, published dependency that each part pins for itself keeps them independent; a path into another part never does.
 - **Ports:**
   - environment: 8772 (MuJoCo Studio);
   - painting: 9090 and 9876 (Rerun's viewer and its data).
