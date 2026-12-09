@@ -57,7 +57,8 @@ Start from a shipped task for a similar robot (Isaac Lab's velocity-tracking loc
 | Observations | Base velocity, gravity direction, joint positions and velocities, last action, command | Only give the policy what the real robot can measure. Leave out terrain height scans for flat ground and for robots without a height sensor. |
 | Actions | Usually joint position targets as offsets from the default pose, tracked by a PD loop | Match the PD gains and the control rate the real motor controller will use. |
 | Rewards | Task term plus shaping and penalty terms | The weights set the gait. Change one weight at a time and watch the behaviour, not only the return. |
-| Terminations | Timeout; contact force on the body above a threshold (a fall) | A termination that is too strict ends episodes before the robot can learn to recover. |
+| Terminations | Timeout; contact force on the body above a threshold (a fall) | A termination that is too strict ends episodes before the robot can learn to recover. Ending an episode on first contact with the goal teaches a fling through it; to teach reaching and holding, end only after the goal has been held for a number of steps. |
+| Action space | Discrete (Q-learning, DQN) or continuous (DDPG, PPO, SAC) | Joint commands for an arm are continuous; choose a method that handles continuous actions. |
 | Algorithm | PPO (RSL-RL, skrl, Stable-Baselines3) | Leave the stock PPO hyperparameters alone until reward and model are right. |
 | Networks | Actor and critic, usually a few hidden layers each | Stochastic Gaussian actor (mean plus log std) for exploration; deterministic critic. Deploy the mean action. |
 

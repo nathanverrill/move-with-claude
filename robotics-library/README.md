@@ -44,4 +44,11 @@ The skills give a number only where a source does. Where the videos said nothing
 - `sim-to-real` has thin sources on domain randomization and actuator modelling.
 - No source covers a language model supervising a policy.
 
-**Not yet included: the Chinese makers and labs.** These are Peng Zhihui (AgiBot), Wang He (Galbot), Unitree, and Chinese LeRobot and robot-arm teaching channels. Their videos are in `research/videos.tsv`, but most have no captions, and YouTube blocked further fetches.
+**Videos with no captions,** which most Chinese makers' videos lack, go through `research/transcribe.py`:
+1. yt-dlp downloads the audio only.
+2. Whisper, as faster-whisper's `medium` model on the CPU, transcribes it in its own language.
+3. Claude translates the transcript into English, correcting obvious mishearings from context.
+
+As a test, this was done for one Mandarin lesson, MorvanZhou's on adding RL to a robot arm (`MF-RL4`). It took 9 minutes of audio about 6 minutes on an M1 Pro, and its finding is now in `sim-to-real`.
+
+**The other Chinese makers and labs are not yet included.** These are Peng Zhihui (AgiBot), Wang He (Galbot), Unitree, and Chinese LeRobot channels. They are listed in `research/videos.tsv`.

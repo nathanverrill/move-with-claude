@@ -39,6 +39,13 @@ These notes were gathered in December 2026 from the auto-generated captions of f
 - **PPO hyperparameters.** These are usually left alone, since they are already tuned for most problems [ISAAC-Q 10:56–11:08]. RSL-RL is described as a simple implementation that runs entirely on the GPU [ISAAC-Q 9:09–9:23].
 - **Monitor, then replay.** Watch the curves in TensorBoard, then run `play.py` to see the trained policy [ISAAC-Q 12:00–12:38]. Neither the transcript nor its visuals (as captioned) give target values for the curves.
 
+### Reaching with a simple arm, and a termination that teaches the wrong thing
+
+From a Mandarin lesson with no captions, transcribed with Whisper and translated (see the video list).
+- **Discrete and continuous actions need different methods.** Discrete actions (turn left or right a step) suit Q-learning or DQN. Continuous joint values suit policy gradient, DDPG or PPO; A3C and PPO handle both. The lesson uses DDPG (an actor that chooses actions, a critic that scores them) for a 2-joint arm [MF-RL4 0:48–2:13].
+- **Train headless, evaluate rendered.** Unlock the viewer from the 60 Hz screen refresh while training so the simulation runs as fast as it can, then turn vsync on for evaluation so a person can see the motion. Save the trained networks and restore them for evaluation, with one flag switching between the two modes [MF-RL4 3:14–7:11].
+- **The termination taught a fling.** The episode ended as soon as the fingertip touched the goal, so after a few hundred steps the arm learned to swing the finger through the goal rather than stop on it. Training also did not converge well. The maker's diagnosis: the goal must be to reach the point and stay there a while, so the next lesson changes the episode's end condition [MF-RL4 7:49–8:53].
+
 ## 5. Bridging simulation to a real arm without ROS
 
 - **Simulator as the commander.** The Isaac Sim script reads joint positions from its observations and sends them over UDP every 20 ms to a UDP server on a Jetson Orin Nano, which drives the servos. The Jetson talks to the motor bus through an OpenRB-150 board and a USB adapter (captions unclear). The link runs over Wi-Fi [SKY-SIM 23:29–26:12].
@@ -118,3 +125,4 @@ None of the five usable transcripts discuss domain randomization, actuator netwo
 | ISAAC-Q | Isaac Lab community | How to Train a Custom Quadruped Robot to Walk Using Isaac Lab | https://youtu.be/z62oU4hM1xM |
 | AR-CTRL | Articulated Robotics | Using ros2_control to drive our robot | https://youtu.be/4VVrTCnxvSw |
 | AR-SYS | Articulated Robotics | Building a ros2_control System | https://youtu.be/2JJApj-PNVk |
+| MF-RL4 | MorvanZhou (莫烦Python) | #4 机械手臂从零开始 加入强化学习算法 (robot arm from scratch: adding RL); Mandarin, no captions: Whisper medium transcript, translated by Claude | https://youtu.be/n2v_yLShjE4 |
