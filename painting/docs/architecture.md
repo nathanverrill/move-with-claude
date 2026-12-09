@@ -39,6 +39,23 @@ It describes **the intended painting**, not robot motion: no robots, joints or t
 - **A pass is one intention:** `name` (what it sets out to do), `check` (what completing it means), `freedom` (tight, some, loose).
 - **A stroke** follows a path, a dab touches a point, a fill covers an area; each has a paint, a brush, an opacity, a technique (normal, dry, glaze), and its handling: pressure (light, medium, heavy), start (touch or press), end (lift or taper).
 
+## Speed
+
+Prompt to PNG for one prompt ("a lighthouse on a rocky point at dusk"), measured on 8 December 2026:
+
+| Painter | Total | Writing the PAL | Strokes | Cost |
+|---|---|---|---|---|
+| Opus, default effort | 2 min 14 s | 92 s | 92 | $0.66 |
+| Opus, low effort | 56 s | about 40 s | 42 | $0.41 |
+| Sonnet | 48 s | about 30 s | 38 | $0.24 |
+| Haiku | 41 s | about 26 s | 34 | $0.02 |
+| Opus, low effort, with the PAL essentials in the agent (the default now) | 36 s | 22 s | 22–23 | |
+
+- **The bottleneck is the model writing the painting,** not the code: rendering takes 3–4 s (about 1.5 s of it starting the container), the robot simulates two minutes of painting in about 10 s.
+- **Effort is set in two places, and they behave differently.** `effort: low` in the agent's front matter applies when Monet runs as a subagent; it did not apply when Monet ran as the whole session (`claude --agent monet`: 95 s, as if at the default). For whole sessions in `painting/`, the default is `"effortLevel": "low"` in `painting/.claude/settings.json`. Both are set.
+- **Low effort is fast but sparse.** The 22-stroke lighthouse (`paintings/lighthouse/`) is recognizable but crude: broad blocks. Detail should come from clear instructions, not more reasoning.
+- **What's next:** the model still writes every coordinate as JSON, which is slow and not where its judgement lies. It should decide the painting (composition, shapes, brush gestures) and let tools expand that into strokes, without the model writing JSON. And the monet agent preloads all seven skills (about 1,230 lines) at every start; the essentials belong in the agent, the rest on demand as standard skills.
+
 ## The robot
 
 `robot.py` plans the brush tip's path (lift, travel, a gentle touch-down at 20 mm/s for the last 5 mm, dips in each paint's well), then follows it with the Panda: mink's inverse kinematics every 10 ms, the Panda's position actuators under MuJoCo physics, with gravity compensation and velocity feedforward. Its choices are documented at the top of the script.

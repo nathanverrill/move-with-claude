@@ -1,0 +1,528 @@
+{
+ "title": "Lighthouse on a rocky point, dusk",
+ "canvas": {
+  "width": 600,
+  "height": 450,
+  "ground": "#e8c9a8"
+ },
+ "paints": {
+  "sky-high": {
+   "color": "#8a86b8"
+  },
+  "sky-rose": {
+   "color": "#e0a6a0"
+  },
+  "sky-gold": {
+   "color": "#f2c27a"
+  },
+  "sea": {
+   "color": "#6f78a8"
+  },
+  "sea-glow": {
+   "color": "#e8b483"
+  },
+  "rock": {
+   "color": "#6a4f78"
+  },
+  "rock-warm": {
+   "color": "#b8705a"
+  },
+  "rock-shadow": {
+   "color": "#4a4a82"
+  },
+  "tower": {
+   "color": "#e6d2c8"
+  },
+  "tower-shade": {
+   "color": "#8f8fc0"
+  },
+  "lamp": {
+   "color": "#fff0a8"
+  }
+ },
+ "brushes": {
+  "flat-60": {
+   "shape": "flat",
+   "size": 60,
+   "bristle": "stiff"
+  },
+  "flat-20": {
+   "shape": "flat",
+   "size": 20,
+   "bristle": "stiff"
+  },
+  "filbert-10": {
+   "shape": "filbert",
+   "size": 10
+  },
+  "round-5": {
+   "shape": "round",
+   "size": 5
+  }
+ },
+ "passes": [
+  {
+   "id": "p1",
+   "name": "the dusk air and sea",
+   "check": "sky cools from gold at the horizon to violet above; sea holds the glow",
+   "freedom": "loose",
+   "strokes": [
+    {
+     "id": "p1.1",
+     "type": "fill",
+     "paint": "sky-high",
+     "brush": "flat-60",
+     "opacity": 0.9,
+     "area": {
+      "x": 0,
+      "y": 0,
+      "width": 600,
+      "height": 120
+     }
+    },
+    {
+     "id": "p1.2",
+     "type": "fill",
+     "paint": "sky-rose",
+     "brush": "flat-60",
+     "opacity": 0.85,
+     "area": {
+      "x": 0,
+      "y": 100,
+      "width": 600,
+      "height": 100
+     }
+    },
+    {
+     "id": "p1.3",
+     "type": "fill",
+     "paint": "sky-gold",
+     "brush": "flat-60",
+     "opacity": 0.85,
+     "area": {
+      "x": 0,
+      "y": 180,
+      "width": 600,
+      "height": 80
+     }
+    },
+    {
+     "id": "p1.4",
+     "type": "fill",
+     "paint": "sea",
+     "brush": "flat-60",
+     "opacity": 0.9,
+     "area": {
+      "x": 0,
+      "y": 260,
+      "width": 600,
+      "height": 190
+     }
+    },
+    {
+     "id": "p1.5",
+     "type": "stroke",
+     "paint": "sky-rose",
+     "brush": "flat-20",
+     "path": [
+      [
+       20,
+       80
+      ],
+      [
+       200,
+       70
+      ],
+      [
+       380,
+       85
+      ]
+     ],
+     "pressure": "light",
+     "start": "touch",
+     "end": "taper",
+     "technique": "dry"
+    },
+    {
+     "id": "p1.6",
+     "type": "stroke",
+     "paint": "sea-glow",
+     "brush": "flat-20",
+     "path": [
+      [
+       60,
+       280
+      ],
+      [
+       260,
+       276
+      ],
+      [
+       420,
+       282
+      ]
+     ],
+     "pressure": "light",
+     "start": "touch",
+     "end": "taper",
+     "technique": "dry"
+    },
+    {
+     "id": "p1.7",
+     "type": "stroke",
+     "paint": "sea-glow",
+     "brush": "filbert-10",
+     "path": [
+      [
+       100,
+       310
+      ],
+      [
+       300,
+       306
+      ],
+      [
+       380,
+       312
+      ]
+     ],
+     "pressure": "light",
+     "start": "touch",
+     "end": "taper",
+     "technique": "dry"
+    },
+    {
+     "id": "p1.8",
+     "type": "stroke",
+     "paint": "sky-gold",
+     "brush": "filbert-10",
+     "path": [
+      [
+       40,
+       345
+      ],
+      [
+       200,
+       340
+      ],
+      [
+       330,
+       346
+      ]
+     ],
+     "pressure": "light",
+     "start": "touch",
+     "end": "taper",
+     "technique": "dry"
+    },
+    {
+     "id": "p1.9",
+     "type": "stroke",
+     "paint": "sky-high",
+     "brush": "flat-20",
+     "path": [
+      [
+       0,
+       400
+      ],
+      [
+       250,
+       395
+      ],
+      [
+       600,
+       405
+      ]
+     ],
+     "pressure": "medium",
+     "start": "touch",
+     "end": "lift",
+     "technique": "dry"
+    }
+   ]
+  },
+  {
+   "id": "p2",
+   "name": "the rocky point",
+   "check": "a violet mass from the right, warm where the last light strikes",
+   "freedom": "some",
+   "strokes": [
+    {
+     "id": "p2.1",
+     "type": "stroke",
+     "paint": "rock",
+     "brush": "flat-60",
+     "path": [
+      [
+       330,
+       300
+      ],
+      [
+       430,
+       275
+      ],
+      [
+       520,
+       255
+      ],
+      [
+       600,
+       250
+      ]
+     ],
+     "pressure": "heavy",
+     "start": "press",
+     "end": "lift"
+    },
+    {
+     "id": "p2.2",
+     "type": "stroke",
+     "paint": "rock-shadow",
+     "brush": "flat-60",
+     "path": [
+      [
+       380,
+       330
+      ],
+      [
+       480,
+       315
+      ],
+      [
+       600,
+       310
+      ]
+     ],
+     "pressure": "heavy",
+     "start": "press",
+     "end": "lift"
+    },
+    {
+     "id": "p2.3",
+     "type": "stroke",
+     "paint": "rock-warm",
+     "brush": "flat-20",
+     "path": [
+      [
+       360,
+       290
+      ],
+      [
+       440,
+       268
+      ],
+      [
+       500,
+       255
+      ]
+     ],
+     "pressure": "medium",
+     "start": "touch",
+     "end": "taper",
+     "technique": "dry"
+    },
+    {
+     "id": "p2.4",
+     "type": "dab",
+     "paint": "rock-warm",
+     "brush": "filbert-10",
+     "at": [
+      470,
+      280
+     ],
+     "angle": -15
+    },
+    {
+     "id": "p2.5",
+     "type": "dab",
+     "paint": "rock-warm",
+     "brush": "filbert-10",
+     "at": [
+      405,
+      300
+     ],
+     "angle": -20
+    },
+    {
+     "id": "p2.6",
+     "type": "stroke",
+     "paint": "sea-glow",
+     "brush": "filbert-10",
+     "path": [
+      [
+       320,
+       318
+      ],
+      [
+       380,
+       335
+      ],
+      [
+       440,
+       345
+      ]
+     ],
+     "pressure": "light",
+     "start": "touch",
+     "end": "taper",
+     "technique": "dry"
+    }
+   ]
+  },
+  {
+   "id": "p3",
+   "name": "the lighthouse",
+   "check": "a pale tower, lit on its left, violet on its right, soft into the air",
+   "freedom": "some",
+   "strokes": [
+    {
+     "id": "p3.1",
+     "type": "stroke",
+     "paint": "tower",
+     "brush": "flat-20",
+     "path": [
+      [
+       505,
+       250
+      ],
+      [
+       508,
+       160
+      ]
+     ],
+     "pressure": "heavy",
+     "start": "press",
+     "end": "lift"
+    },
+    {
+     "id": "p3.2",
+     "type": "stroke",
+     "paint": "tower-shade",
+     "brush": "filbert-10",
+     "path": [
+      [
+       514,
+       250
+      ],
+      [
+       514,
+       162
+      ]
+     ],
+     "pressure": "medium",
+     "start": "touch",
+     "end": "lift"
+    },
+    {
+     "id": "p3.3",
+     "type": "stroke",
+     "paint": "rock-shadow",
+     "brush": "round-5",
+     "path": [
+      [
+       498,
+       158
+      ],
+      [
+       518,
+       158
+      ]
+     ],
+     "pressure": "medium",
+     "start": "touch",
+     "end": "lift"
+    },
+    {
+     "id": "p3.4",
+     "type": "stroke",
+     "paint": "rock-shadow",
+     "brush": "round-5",
+     "path": [
+      [
+       502,
+       140
+      ],
+      [
+       508,
+       134
+      ],
+      [
+       514,
+       140
+      ]
+     ],
+     "pressure": "medium",
+     "start": "touch",
+     "end": "lift"
+    }
+   ]
+  },
+  {
+   "id": "p4",
+   "name": "last light",
+   "check": "the lamp lit and its reflection in the water",
+   "freedom": "loose",
+   "strokes": [
+    {
+     "id": "p4.1",
+     "type": "dab",
+     "paint": "lamp",
+     "brush": "filbert-10",
+     "at": [
+      508,
+      148
+     ],
+     "angle": 0
+    },
+    {
+     "id": "p4.2",
+     "type": "stroke",
+     "paint": "lamp",
+     "brush": "flat-20",
+     "path": [
+      [
+       500,
+       148
+      ],
+      [
+       380,
+       140
+      ],
+      [
+       250,
+       132
+      ]
+     ],
+     "pressure": "light",
+     "start": "touch",
+     "end": "taper",
+     "technique": "glaze"
+    },
+    {
+     "id": "p4.3",
+     "type": "stroke",
+     "paint": "lamp",
+     "brush": "round-5",
+     "path": [
+      [
+       500,
+       360
+      ],
+      [
+       506,
+       400
+      ],
+      [
+       500,
+       430
+      ]
+     ],
+     "pressure": "light",
+     "start": "touch",
+     "end": "taper",
+     "technique": "dry"
+    }
+   ]
+  }
+ ]
+}

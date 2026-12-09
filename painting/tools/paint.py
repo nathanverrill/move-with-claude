@@ -30,6 +30,7 @@ import math
 from collections import Counter
 
 import numpy as np
+from pathlib import Path
 from PIL import Image, ImageFilter
 
 from mypaint import Canvas
@@ -160,6 +161,7 @@ if __name__ == "__main__":
     a = ap.parse_args()
     doc = realize(json.load(open(a.pal)), a.seed)
     image, drawn = render(doc, a.px_per_mm)
+    Path(a.png).parent.mkdir(parents=True, exist_ok=True)
     image.save(a.png)
     if a.views:
         for name, view in VIEWS.items():
