@@ -14,7 +14,7 @@ docker compose run --rm -q tabletop python arm.py release
 docker compose run --rm -q tabletop python arm.py evaluate
 ```
 
-- **observe** prints the objective, the gripper and every object as JSON. `--image` also renders `out/view.png`, which you can read: from the front on the left, from above on the right.
+- **observe** prints the objective, the gripper and every object as JSON. `--image` also renders `out/view.png`, which you can read: from the front on the left, from above on the right. Some tasks give no object positions, only their sizes and the picture.
 - **move** takes the gripper in a straight line to X Y Z, with the fingers pointing down. It reports whether it got there, any object that moved, and what the arm has touched so far.
 - **grasp** and **release** close and open the fingers, then report the opening and what is held.
 - **evaluate** reports whether the objective's checks pass.

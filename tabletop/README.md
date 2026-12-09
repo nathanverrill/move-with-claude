@@ -15,15 +15,28 @@ From this folder:
 
 ```
 docker compose build
-docker compose run --rm -q tabletop python arm.py reset tasks/red-on-blue.json --seed 7
-A='docker compose run --rm -q tabletop python arm.py'
-claude -p "Put the red block on top of the blue block without knocking over the green block." \
-  --setting-sources project --permission-mode dontAsk --effort low \
-  --allowedTools "Bash($A observe:*)" "Bash($A move:*)" "Bash($A grasp)" "Bash($A release)" "Bash($A evaluate)" "Read"
-docker compose run --rm -q tabletop python arm.py evaluate
+./trial.sh tasks/red-on-blue.json 7 my-trial
 ```
 
-The seed nudges each block up to 2 cm and turns it up to ±23°, so the agent never meets a layout the tools were tested on. Simulation state and run logs go to `out/`, which is not kept in git.
+`trial.sh` does the whole trial:
+1. It resets the task.
+2. It runs `claude -p` with only the objective, at low effort, allowed only the five tool commands and reading files.
+3. It evaluates the result.
+
+The seed nudges each block up to 2 cm and turns it up to ±23°, so the agent never meets a layout the tools were tested on.
+
+Everything is kept in `out/runs/<name>/`:
+- **`bodies/`:** every raw model request and response, exactly as Claude Code sent and received them. Claude Code's built-in `OTEL_LOG_RAW_API_BODIES` writes them, and `index.jsonl` pairs each request with its response. Each response holds its usage: input, output, cache reads, and cache writes for 5 minutes and 1 hour.
+- **`stream.jsonl`:** the message stream.
+- **`start.json` and `end.json`, plus `end.png`:** the world at the start and the end.
+- **`evaluate.json`:** the success checks.
+- **`report.md`:** one row per request, with its request ID, tokens, cache use, stop reason and tool calls, plus Claude Code's own total time and cost.
+
+`out/` is not kept in git: the logged bodies include the full system prompt, which carries details of the machine it ran on.
+
+Two options in a task file change the experiment:
+- `"disturbance": {"slip_at": 0.35}` makes the grip fail once, 35% of the way along the first carry of more than 10 cm. The fingers open for a quarter of a second, then close on nothing. The agent is not told.
+- `"sense": "camera"` gives object sizes but no positions. The agent must work from the picture: two views over a floor of 5 cm squares.
 
 ## Results
 
@@ -38,11 +51,35 @@ Each trial used Claude Code headless, with model `claude-opus-5-5` at low effort
 
 **Trial 2.** Before lowering red onto blue, the agent turned the gripper about 90° so the hand would not clip green beside it. Nothing in the instructions or tools prescribes that maneuver: it worked it out from the objects' sizes and positions.
 
+**Trials 3 and 4:**
+
+| Trial | Task | Seed | Block positions (centre x, y in m; yaw) | Time | Turns | Model cost | Checks |
+|---|---|---|---|---|---|---|---|
+| 3, 2026-12-09 | `red-on-blue-slip.json`, with green off the carry path and the grip slipping once | 5 | red (0.462, −0.188) 0.7°<br>blue (0.541, 0.102) −5.3°<br>green (0.376, 0.132) −20.7° | 52.8 s | 19 | $0.26 | red on blue ✅<br>green upright ✅<br>green untouched ✅ |
+| 4, 2026-12-09 | `red-on-blue-camera.json`, the trial 1 layout, camera only | 7 | as trial 1 | 176.4 s | 29 | $0.51 | red on blue ❌<br>green upright ❌<br>green untouched ✅ |
+
+**Trial 3: recovery.** Red slipped from the grip a third of the way across. The `move` reported:
+- red had moved 213 mm;
+- the fingers had closed to nothing;
+- nothing was held.
+
+The agent said "The red block slipped out of the grip on the way over" and observed where red had landed. It re-grasped red, carried it lower (10 cm rather than 20) and placed it. Every check passed. It did not know the slip was injected, so it guessed at a cause: turning the gripper while carrying.
+
+**Trial 4: perception from the picture, a failure.**
+1. The agent's first estimate of red's position was about 5 cm off. The arm hid the blocks in the overhead view until the agent moved it aside.
+2. It caught red by a corner twice, and red slipped out both times.
+3. Once it went down with the fingers still closed and pushed red.
+4. Green ended up knocked over. The arm never touched it, so a falling or pushed red probably did.
+
+The agent stopped and reported the failure honestly, with a sound account of what went wrong and what it would change. The camera, not the reasoning, is now the weak link: these tools give it no way to locate a block more precisely than it can from the picture.
+
+The raw request and response bodies for trials 3 and 4 are in `out/runs/slip5/` and `out/runs/camera7/`, outside git. Trials 1 and 2 ran before logging was added.
+
 **What these results don't show:**
-- **Recovery.** Both first attempts succeeded, so no recovery was needed.
-- **Perception.** `observe` gives exact object poses, and the agent never used the picture.
-- **Breadth.** These are two trials of one easy pick and place in simulation. They are not evidence of general manipulation or of reliability in the physical world.
+- **Repeatability.** There is one trial of each condition.
+- **Breadth.** Every trial is the same easy pick and place in simulation. They are not evidence of general manipulation or of reliability in the physical world.
 
 ## Next
 
-**Recovery.** A controlled disturbance during execution, such as a block slipping or being knocked. The agent is not told how to recover: it must notice from what it observes, decide what to do, and retry with the same tools.
+- **Repeat trials 3 and 4 on more seeds,** to measure how often each succeeds.
+- **Help the camera with an existing open-source tool,** without giving away the answer. For example, an off-the-shelf object detector, or a calibrated camera so a pixel can be turned into a position on the table.

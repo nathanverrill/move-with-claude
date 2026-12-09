@@ -13,6 +13,7 @@ topple and fall; the arm moves through Menagerie's own joint position actuators,
 inverse kinematics. Nothing about any task is built in: these are the arm's only skills.
 """
 import argparse
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -43,8 +44,12 @@ def arm_spec():
 def build(task, seed):
     spec = arm_spec()
     world = spec.worldbody
-    world.add_geom(type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.05], rgba=[0.82, 0.8, 0.74, 1])
-    world.add_light(pos=[0.5, 0, 2], dir=[0, 0, -1])
+    spec.add_texture(name="grid", type=mujoco.mjtTexture.mjTEXTURE_2D, builtin=mujoco.mjtBuiltin.mjBUILTIN_CHECKER,
+                     width=64, height=64, rgb1=[0.84, 0.82, 0.76], rgb2=[0.74, 0.72, 0.66])
+    floor = spec.add_material(name="grid", texrepeat=[40, 40])        # 5 cm squares, corners on multiples of 5 cm
+    floor.textures[mujoco.mjtTextureRole.mjTEXROLE_RGB] = "grid"
+    world.add_geom(type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.05], material="grid")
+    world.add_light(pos=[0.5, 0, 2], dir=[0, 0, -1], diffuse=[0.45, 0.45, 0.45])
     rng = np.random.default_rng(seed)
     for name, o in task["objects"].items():
         half = np.array(o["size"]) / 2
@@ -59,13 +64,14 @@ def build(task, seed):
 
 
 class World:
-    def __init__(self, task_file, seed, state=None, touched=()):
+    def __init__(self, task_file, seed, state=None, touched=(), disturbed=False):
         self.task_file, self.seed = task_file, seed
         self.task = json.loads((HERE / task_file).read_text())
         self.model = build(self.task, seed)
         self.data = mujoco.MjData(self.model)
         self.names = list(self.task["objects"])
         self.touched = set(touched)
+        self.disturbed = disturbed          # the task's disturbance, if it has one, happens once
         if state is None:
             self.data.qpos[:7], self.data.qpos[7:9] = HOME, 0.04
             self.data.ctrl[:7], self.data.ctrl[7] = HOME, OPEN
@@ -78,19 +84,20 @@ class World:
     @classmethod
     def load(cls):
         s = np.load(STATE, allow_pickle=False)
-        return cls(str(s["task"]), int(s["seed"]), s["state"], [str(t) for t in s["touched"]])
+        return cls(str(s["task"]), int(s["seed"]), s["state"], [str(t) for t in s["touched"]], bool(s["disturbed"]))
 
     def save(self):
         STATE.parent.mkdir(exist_ok=True)
         size = mujoco.mj_stateSize(self.model, mujoco.mjtState.mjSTATE_INTEGRATION)
         state = np.empty(size)
         mujoco.mj_getState(self.model, self.data, state, mujoco.mjtState.mjSTATE_INTEGRATION)
-        np.savez(STATE, task=self.task_file, seed=self.seed, state=state, touched=sorted(self.touched))
+        np.savez(STATE, task=self.task_file, seed=self.seed, state=state, touched=sorted(self.touched),
+                 disturbed=self.disturbed)
 
     # --- what the world looks like ---------------------------------------------------------------------
 
     def contacts(self):
-        """(object, touched by the arm other than the fingers' grip, touched by a finger) for each contact."""
+        """(object, whether by a finger) for each contact between the arm and an object."""
         for c in self.data.contact[: self.data.ncon]:
             for a, b in ((c.geom1, c.geom2), (c.geom2, c.geom1)):
                 obj, other = self.model.geom_bodyid[a], self.model.geom_bodyid[b]
@@ -126,13 +133,17 @@ class World:
                 "holding": self.holding()}
 
     def observe(self):
-        return {"objective": self.task["objective"], "time_s": round(self.data.time, 2),
-                "gripper": self.gripper(), "objects": {n: self.obj(n) for n in self.names}}
+        out = {"objective": self.task["objective"], "time_s": round(self.data.time, 2), "gripper": self.gripper()}
+        if self.task.get("sense") == "camera":           # no poses: only what the cameras show
+            out["objects"] = {n: {"size": self.task["objects"][n]["size"]} for n in self.names}
+        else:
+            out["objects"] = {n: self.obj(n) for n in self.names}
+        return out
 
     def image(self, path):
         from PIL import Image
         views = []
-        with mujoco.Renderer(self.model, 400, 500) as r:
+        with mujoco.Renderer(self.model, 480, 640) as r:
             for azimuth, elevation in ((180, -25), (180, -89)):
                 cam = mujoco.MjvCamera()
                 cam.lookat[:], cam.distance, cam.azimuth, cam.elevation = (0.45, 0, 0.1), 1.3, azimuth, elevation
@@ -162,16 +173,29 @@ class World:
         delta = (start.inverse() @ end).log()
         duration = max(np.linalg.norm(end.translation() - start.translation()) / SPEED, 0.4)
         n = round(duration / DT)
+        slip = self.slip_step(held, end.translation() - start.translation(), n)
         for i in range(n + 60):                                          # the line, then 0.6 s to settle
+            if i == slip:
+                self.data.ctrl[7], self.disturbed = OPEN, True          # the grip fails for a moment
+            if slip >= 0 and i == slip + 25:
+                self.data.ctrl[7] = CLOSED
             s = min(1.0, (i + 1) / n)
             ik.goal.set_target(start @ mink.SE3.exp(delta * (3 * s * s - 2 * s ** 3)))
             self.data.ctrl[:7] = ik.solve()
             self.run(DT)
         error = np.linalg.norm(self.data.site("tcp").xpos - target)
+        still = self.holding()
         moved = {k: round(float(np.linalg.norm(self.data.body(k).xpos - p)) * 1000) for k, p in before.items()
-                 if k != held and np.linalg.norm(self.data.body(k).xpos - p) > 0.005}
+                 if k != still and np.linalg.norm(self.data.body(k).xpos - p) > 0.005}
         return {"reached": bool(error < 0.005), "error_mm": round(float(error) * 1000, 1), "gripper": self.gripper(),
                 "objects_moved_mm": moved, "arm_has_touched": sorted(self.touched)}
+
+    def slip_step(self, held, travel, n):
+        """When the task's disturbance makes a held object slip: part way along the first long carry."""
+        d = self.task.get("disturbance", {})
+        if held and "slip_at" in d and not self.disturbed and np.linalg.norm(travel[:2]) > 0.1:
+            return round(d["slip_at"] * n)
+        return -1
 
     def fingers_to(self, ctrl):
         self.data.ctrl[7] = ctrl
@@ -233,6 +257,9 @@ def main():
     m = sub.add_parser("move"); m.add_argument("xyz", type=float, nargs=3); m.add_argument("--yaw", type=float)
     sub.add_parser("grasp"); sub.add_parser("release"); sub.add_parser("evaluate")
     a = p.parse_args()
+    STATE.parent.mkdir(exist_ok=True)
+    lock = open(STATE.parent / "state.lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)                       # one command at a time on the shared world
 
     if a.cmd == "reset":
         w = World(a.task, a.seed)
@@ -242,9 +269,11 @@ def main():
         w = World.load()
         if a.cmd == "observe":
             out = w.observe()
-            if a.image:
+            if a.image or w.task.get("sense") == "camera":
                 w.image(HERE / "out" / "view.png")
-                out["image"] = "out/view.png (left: from the front, facing the robot; right: from above, robot base at the top, +x down the picture, +y to the right)"
+                out["image"] = ("out/view.png (left: from in front, looking back at the robot, +y to the right; "
+                                "right: from above, robot base at the top, +x down the picture, +y to the right; "
+                                "the floor's squares are 5 cm, their corners on multiples of 5 cm)")
         elif a.cmd == "move":
             out = w.move(a.xyz, a.yaw)
         elif a.cmd == "grasp":
