@@ -17,7 +17,7 @@ Use existing open-source tools and libraries whenever possible: this is not an e
 
 ## Shared across the project
 
-- **One robot and one set of tools, pinned the same everywhere:** MuJoCo 4.1.0, mink 1.4.0, the Franka Panda from MuJoCo Menagerie at commit `526cc49`. Upgrade them together, in every part.
+- **Every part stands alone.** A part never imports, mounts, builds on or reads files from another part, and never shares an image with one: any part may be deleted without breaking the rest. To reuse something, copy it into the part. Each part pins its own versions in its own image and upgrades them on its own. If copying ever becomes expensive, a versioned, published dependency that each part pins for itself keeps them independent; a path into another part never does.
 - **Ports:**
   - environment: 8772 (MuJoCo Studio);
   - painting: 9090 and 9876 (Rerun's viewer and its data).
