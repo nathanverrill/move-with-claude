@@ -20,6 +20,7 @@ per pass and by type.
 """
 
 import argparse
+import functools
 import json
 import math
 from collections import Counter
@@ -53,22 +54,20 @@ def brush_for(brush, technique):
     return BRUSHES.get((shape, bristle)) or next(v for (s, _), v in BRUSHES.items() if s == shape)
 
 
-def calibrate(preset, cache={}):
+@functools.cache
+def calibrate(preset):
     """How much to scale this brush's radius so that a stroke at medium pressure is as wide as asked:
     paint a test stroke, measure its width across the middle."""
-    if preset not in cache:
-        r = 10.0
-        test = Canvas(200, 120, (1, 1, 1))
-        test.stroke(preset, r, (0, 0, 0), 1.0, [(20 + i, 60) for i in range(161)],
-                    [PRESSURE["medium"]] * 161, SPEED * 2.5)
-        dark = 255 - test.pixels()[:, 90:110, 0].astype(float).mean(axis=1)
-        width = (dark > dark.max() / 2).sum() if dark.max() > 0 else 2 * r
-        cache[preset] = 2 * r / max(1, width)
-    return cache[preset]
+    r, test = 10.0, Canvas(200, 120, (1, 1, 1))
+    test.stroke(preset, r, (0, 0, 0), 1.0, [(20 + i, 60) for i in range(161)], [PRESSURE["medium"]] * 161, SPEED * 2.5)
+    dark = 255 - test.pixels()[:, 90:110, 0].astype(float).mean(axis=1)
+    width = (dark > dark.max() / 2).sum() if dark.max() > 0 else 2 * r
+    return 2 * r / max(1, width)
 
 
 def curve(pts, step):
-    """Points about every step along the Catmull-Rom curve through pts."""
+    """Points about every step along the Catmull-Rom curve through pts; evenly along a straight line
+    through two (the curve would bunch them at the ends)."""
     if len(pts) == 2:
         (x0, y0), (x1, y1) = pts
         n = max(1, math.ceil(math.dist(pts[0], pts[1]) / step))
@@ -93,9 +92,13 @@ def pressures(n, stroke):
     out = []
     for i in range(n):
         u = i / max(1, n - 1)
-        ease = lambda t: t * t * (3 - 2 * t)          # in and out smoothly, as a hand does
         out.append(full * ease(min(1.0, u / ramp_in)) * ease(min(1.0, (1 - u) / ramp_out)) if u < 1 else 0.0)
     return out
+
+
+def ease(t):
+    """In and out smoothly, as a hand does."""
+    return t * t * (3 - 2 * t)
 
 
 def tracks(s, size):

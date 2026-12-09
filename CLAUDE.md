@@ -5,7 +5,7 @@ One project: Claude Code as the harness for a robot that works in a real place. 
 - `environment/` is **where** the robot works. `environment/capture/` turns an iPhone scan into a MuJoCo model of the room, finds the painting surface, and tests the robot's reach.
 - `painting/` is **what** it does, the first task: PAL, preview, planner, and robot adapter.
 
-The parts pass each other only versioned contract files. The studio file (where the canvas and palette are) is the hand-off from the environment to a task. Later tasks (drones and others) join as further parts in the same environment. `compose.yaml` at the root includes every part's services as one Docker project, `move-with-claude`. Keep code out of the root until two parts actually need it.
+The parts pass each other only contract files. The studio file (where the canvas and palette are) is the hand-off from the environment to a task. Later tasks (drones and others) join as further parts in the same environment. `compose.yaml` at the root includes every part's services as one Docker project, `move-with-claude`. Keep code out of the root until two parts actually need it.
 
 ## Keep it simple
 

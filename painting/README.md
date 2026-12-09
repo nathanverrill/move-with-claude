@@ -1,6 +1,6 @@
 # Painting
 
-Claude Code paints. It writes a painting as a description, renders it to look at and corrects it; then a robot, simulated for now, paints it with a brush.
+Claude Code paints. It writes a painting as a description in PAL, one intention at a time, previews it with real brushes, steps back to take stock, and corrects it; then a robot, simulated for now, paints it with a brush.
 
 Painting is the first task of Move with Claude; it happens in the [environment](../environment/), a real place modelled in MuJoCo. This is **v2**: built step by step from established open-source tools, as independent stages joined by contracts, so any stage (the renderer, the simulator, the robot, the viewer) can be swapped without touching the others. See [the architecture](docs/architecture.md). The first proof of concept is at the tag `v1-poc`.
 
@@ -8,9 +8,26 @@ Painting is the first task of Move with Claude; it happens in the [environment](
 
 > "Paint and share a Squirrel in a tree in the style of Monet"
 
-That painting from v1 is the [baseline](baseline/squirrel/): every stage of v2 is tested on it.
+That painting from v1 is the [baseline](baseline/squirrel/): every stage of v2 is tested on it. [A rowing boat under a willow](paintings/rowing-boat/) is the first painting made intention by intention, with its journal of every pause.
 
-## Running it
+## How Claude paints
+
+The `monet` agent (`.claude/agents/`) works with its skills (`.claude/skills/`):
+- **What to paint and how to see it:** `monet-principles`, `monet-light`, `monet-review`, `art-direction-brief`.
+- **How each stroke is made:** `brushwork` (brush, pressure, start, end, technique, in a painter's terms), `paint-and-palette` (paints and mixing).
+- **When to step back and how:** `take-stock`.
+- **For the robot, not the painter:** `robot-brushwork` (press depths, speeds, touch-down).
+
+Each intention is one pass of [PAL](contracts/pal/PAL.md), our Painting Action Language: what it sets out to do, what completing it means (`check`), how freely its strokes may land (`freedom`), and every stroke's brush and handling. Then:
+
+1. **Check how it is described** (free, instant): `python3 tools/pal/too_exact.py my.pal.json` says where it reads more like a machine than a hand.
+2. **Realize it** into one painting (each stroke placed within its freedom): `docker compose run --rm planner python tools/realize/realize.py my.pal.json my.realized.pal.json --seed 1`
+3. **Preview it** with MyPaint's brushes: `docker compose run --rm preview python3 tools/preview/render.py my.realized.pal.json my.png`
+4. **Take stock** when the intention is complete: `python3 tools/take-stock/take_stock.py my.png my.stock.json` (on the host; about 20 s and $0.20). Fresh reviewers each see the whole painting one way, and one says whether it looks like AI slop. The painter keeps, builds on, corrects, or sets notes aside.
+
+[The brush sheet](docs/brush-sheet.png) shows each brush and handling as the preview paints it.
+
+## Running the stages
 
 You need [Docker](https://www.docker.com/products/docker-desktop/). From `painting/` (the first run of each stage builds its image):
 
@@ -20,7 +37,7 @@ B=baseline/squirrel
 # 1. the painting, in PAL: check it against its schema
 docker compose run --rm schema-check --schemafile contracts/pal/pal.schema.json $B/squirrel.pal.json
 
-# 2. preview it: PAL -> PNG, and compare it with v1's render
+# 2. preview it: PAL -> PNG (and, as a sanity check, side by side with v1's render)
 docker compose run --rm preview python3 tools/preview/render.py $B/squirrel.pal.json $B/v2-preview.png
 docker compose run --rm preview python3 tools/preview/compare.py $B/v1-render.png $B/v2-preview.png $B/v1-v2-side-by-side.jpg
 
@@ -35,30 +52,19 @@ RRD=$B/panda.rrd docker compose up -d viewer
 open "http://localhost:9090/?url=rerun%2Bhttp%3A%2F%2Flocalhost%3A9876%2Fproxy"
 ```
 
-A pass with a `freedom` (tight, some or loose) is an intention with room around each stroke; realize it into one painting before step 2, and a different seed gives another painting of the same intention. The squirrel has none, so it is painted exactly:
+The squirrel has no `freedom`, so it is painted exactly and needs no realize step. In the viewer, `arm_time` is the timeline: play it, change the speed or scrub, and drag the 3D view to turn it. `--until 120` paints the first two minutes; leave it out for the whole squirrel (see the known issues in the architecture). `docker compose down` stops the viewer.
 
-```sh
-docker compose run --rm planner python tools/realize/realize.py my.pal.json my.realized.pal.json --seed 1
-```
-
-In the viewer, `arm_time` is the timeline: play it, change the speed or scrub, and drag the 3D view to turn it. `--until 120` paints the first two minutes; leave it out to paint the whole squirrel (about 6 minutes to compute; see the known issues in the architecture). `docker compose down` stops the viewer.
+To find where a finished painting's intentions end (and render each one, to take stock of): `docker compose run --rm preview python3 tools/take-stock/when.py $B/squirrel.pal.json out/pauses.json --render out/stock`
 
 Tests, by stage:
 
 ```sh
 python3 -m unittest discover -s tools/pal
 docker compose run --rm preview python3 -m unittest discover -s tools/preview
-docker compose run --rm planner python -m unittest discover -s tools/planner
-docker compose run --rm planner python -m unittest discover -s tools/realize
-docker compose run --rm robot-panda python -m unittest discover -s tools/robot-panda   # needs step 3's toolpath
 docker compose run --rm preview python3 -m unittest discover -s tools/take-stock
-```
-
-Take stock of a painting (fresh reviewers, one view each; runs `claude -p` on the host), and find where to pause:
-
-```sh
-python3 tools/take-stock/take_stock.py out/stock/now.png out/stock/now.stock.json
-docker compose run --rm preview python3 tools/take-stock/when.py $B/squirrel.pal.json out/stock/squirrel.pauses.json --render out/stock
+docker compose run --rm planner python -m unittest discover -s tools/realize
+docker compose run --rm planner python -m unittest discover -s tools/planner
+docker compose run --rm robot-panda python -m unittest discover -s tools/robot-panda   # needs step 3's toolpath
 ```
 
 ## Where it is
@@ -66,9 +72,9 @@ docker compose run --rm preview python3 tools/take-stock/when.py $B/squirrel.pal
 | Step | Status |
 |---|---|
 | 0. Skeleton, baseline and rules | Done |
-| 1. [PAL](contracts/pal/PAL.md), the Painting Action Language | Done: the squirrel in PAL, all 4,560 strokes |
-| 2. Preview: PAL → PNG with MyPaint's brushes | Done: [v1 and v2 side by side](baseline/squirrel/v1-v2-side-by-side.jpg) |
+| 1. [PAL](contracts/pal/PAL.md), the Painting Action Language | Done, and still being shaped: intentions, freedom, brushes and handling |
+| 2. Preview: PAL → PNG with MyPaint's brushes | Done |
 | 3. Planner: PAL + studio → [toolpath](contracts/toolpath/TOOLPATH.md) | Done: continuous across canvas, palette and workspace frames |
-| 4. Robot adapter: Franka Panda in MuJoCo, shown in Rerun | In progress: the first 2 minutes paint cleanly (1.5 mm mean error); long runs drift |
+| 4. Robot adapter: Franka Panda in MuJoCo, shown in Rerun | In progress: a sprung brush under contact physics; the first 2 minutes paint cleanly (1.3 mm mean error); long runs drift |
 | 5. Swap the robot: UR5e | |
-| 6. Claude's paint, look and correct loop; a real studio from the [environment](../environment/); humanoid; real robot | |
+| 6. Claude's paint, look and correct loop; a real studio from the [environment](../environment/); humanoid; real robot | Under way: intention by intention, taking stock after each |

@@ -68,21 +68,16 @@ def transform(painting, name):
 
 
 def look(view, shown, model):
-    """One fresh reviewer, one view. Returns its answer (notes and an overall verdict) and what it cost."""
-    return ask(view, ASK.format(shown=shown), NOTES, model)
-
-
-def ask(png, text, schema, model):
-    """One image and one question to a fresh Claude, and nothing else. Returns its answer (matching
-    schema) and what it cost."""
+    """One fresh reviewer, one view, and nothing else. Returns its answer (notes and an overall verdict)
+    and what it cost."""
     msg = {"type": "user", "message": {"role": "user", "content": [
-        {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(png).decode()}},
-        {"type": "text", "text": text}]}}
+        {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(view).decode()}},
+        {"type": "text", "text": ASK.format(shown=shown)}]}}
     with tempfile.TemporaryDirectory() as empty:  # an empty folder: no project files to pick up
         p = subprocess.run(["claude", "-p", "--model", model, "--system-prompt", SYSTEM, "--tools", "",
                             "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
                             "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-                            "--json-schema", json.dumps(schema)],
+                            "--json-schema", json.dumps(NOTES)],
                            input=json.dumps(msg) + "\n", capture_output=True, text=True, cwd=empty, timeout=600)
     result = next((d for d in map(json.loads, p.stdout.splitlines()) if d.get("type") == "result"), None)
     if not result or result.get("is_error") or not result.get("structured_output"):
@@ -147,7 +142,6 @@ if __name__ == "__main__":
     ap.add_argument("--model", default="opus")
     a = ap.parse_args()
     stock = {"painting": a.painting, **take_stock(open(a.painting, "rb").read(), a.model)}
-
     open(a.out, "w").write(json.dumps(stock, indent=1))
     issues = [g for g in stock["groups"] if g["kind"] == "issue"]
     print(f"{len(stock['notes'])} notes from {len(stock['views'])} views; {len(issues)} places with issues, "

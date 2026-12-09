@@ -123,7 +123,7 @@ footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
 <g><rect x="46" y="312" width="240" height="52" rx="10" fill="var(--card)" stroke="var(--env)"/><text class="t" x="62" y="334">find_surface, reach</text><text class="s" x="62" y="353">the board, and can the arm reach it</text></g>
 <!-- painting stations -->
 <g><rect x="356" y="180" width="150" height="60" rx="10" fill="var(--card)" stroke="var(--pnt)"/><text class="t" x="372" y="205">Generators</text><text class="s" x="372" y="225">monet agent, scripts</text></g>
-<g><rect x="670" y="180" width="150" height="60" rx="10" fill="var(--card)" stroke="var(--pnt)"/><text class="t" x="686" y="205">Preview</text><text class="s" x="686" y="225">Cairo renders it</text></g>
+<g><rect x="670" y="180" width="150" height="60" rx="10" fill="var(--card)" stroke="var(--pnt)"/><text class="t" x="686" y="205">Preview</text><text class="s" x="686" y="225">MyPaint's brushes</text></g>
 <g><rect x="990" y="180" width="170" height="60" rx="10" fill="var(--card)" stroke="var(--pnt)"/><text class="t" x="1006" y="205">Rerun viewer</text><text class="s" x="1006" y="225">3D, in the browser</text></g>
 <g><rect x="356" y="396" width="150" height="60" rx="10" fill="var(--card)" stroke="var(--pnt)"/><text class="t" x="372" y="421">Planner</text><text class="s" x="372" y="441">where the brush goes</text></g>
 <g><rect x="684" y="396" width="190" height="60" rx="10" fill="var(--card)" stroke="var(--pnt)"/><text class="t" x="700" y="421">Robot adapter</text><text class="s" x="700" y="441">Panda in MuJoCo, mink</text></g>
@@ -163,7 +163,7 @@ footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
 <h3>Rules every session follows</h3>
 <ul>
 <li><b>Keep it simple.</b> Short scripts, no frameworks, about 100 lines of glue per stage.</li>
-<li><b>Use open source.</b> MuJoCo, Menagerie, mink, Rerun, Cairo; write only the glue.</li>
+<li><b>Use open source.</b> MuJoCo, Menagerie, mink, Rerun, MyPaint; write only the glue.</li>
 <li><b>Run in Docker.</b> One compose project, <code>move-with-claude</code>, includes every part.</li>
 <li><b>Everything stays in the project</b>, in the part it belongs to.</li>
 <li><b>One robot, pinned everywhere:</b> MuJoCo 4.1.0, mink 1.4.0, Menagerie Panda at <code>526cc49</code>.</li>
@@ -199,7 +199,7 @@ footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
 <thead><tr><th>Stage</th><th>Reads</th><th>Writes</th><th>Built on</th><th>What it decides</th></tr></thead>
 <tbody>
 <tr><td>Generators</td><td>a request</td><td><span class="tagc">PAL</span></td><td>Claude with the monet agent and skills; seeded scripts like the squirrel's generate.py</td><td>The art: strokes, paints, brushes, in passes</td></tr>
-<tr><td>Preview</td><td><span class="tagc">PAL</span></td><td><span class="tagc">PNG</span></td><td>Cairo (pycairo), Pillow, numpy</td><td>What it should look like, so Claude can see it</td></tr>
+<tr><td>Preview</td><td><span class="tagc">PAL</span></td><td><span class="tagc">PNG</span></td><td>libmypaint (MyPaint's brush engine) and its brushes</td><td>What it should look like, so Claude can see it</td></tr>
 <tr><td>Planner</td><td><span class="tagc">PAL</span> <span class="tagc">studio</span></td><td><span class="tagc">toolpath</span></td><td>Python's standard library</td><td>15 mm lifts, 150 mm/s painting, 400 mm/s travel, fill rows half a brush apart, one well per paint</td></tr>
 <tr><td>Robot adapter</td><td><span class="tagc">toolpath</span></td><td><span class="tagc">execution</span> <span class="tagc">recording</span></td><td>MuJoCo 4.1.0, Menagerie Franka Panda, mink 1.4.0, rerun-sdk 0.45.0</td><td>How a real arm follows the brush, and what went wrong</td></tr>
 <tr><td>Viewer</td><td><span class="tagc">recording</span></td><td>a 3D view</td><td>Rerun's web viewer, ports 9090 and 9876</td><td>Nothing: play, scrub and turn the arm in 3D</td></tr>
@@ -234,7 +234,7 @@ footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
 </div></section>
 
 <section class="band pnt"><div class="in two">
-<figure class="photo"><img src="side-by-side.jpg" alt="The squirrel painting: v1's browser render on the left, v2's Cairo preview from PAL on the right." width="3024" height="1125"><figcaption>The regression baseline: v1's render (left) and v2's preview of the same 4,560 strokes from PAL (right).</figcaption></figure>
+<figure class="photo"><img src="side-by-side.jpg" alt="The squirrel painting: v1's browser render on the left, v2's preview from PAL, painted with MyPaint's brushes, on the right." width="3024" height="1125"><figcaption>The regression baseline: v1's render (left) and v2's preview of the same 4,560 strokes from PAL (right).</figcaption></figure>
 <div>
 <h2>The squirrel is the test</h2>
 <p>v1, a browser-canvas proof of concept (tag <code>v1-poc</code>), painted a squirrel in an autumn tree after Monet. v2 keeps that painting unchanged as its baseline: its generator and six plans, v1's render, the same painting as PAL, and v2's preview against it.</p>

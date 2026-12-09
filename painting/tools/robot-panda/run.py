@@ -18,18 +18,17 @@ This adapter's choices, documented here rather than in any contract:
 - Before each stroke and each dip, the toolpath's clock waits until the tip is within SETTLE_MM of
   where the segment starts (at most MAX_SETTLE s), so the arm arrives settled after a fast move. The
   execution result records the arm's own times, so the waiting shows.
-- Collisions are off: there is no contact physics yet. "Touching" means the tip is within TOUCH_MM
-  of the surface. A stroke whose error goes over ERROR_LIMIT_MM is a tracking failure; a target the
-  solver misses by more than UNREACHABLE_MM while painting or dipping is unreachable.
-- With --spring S (an experiment), the bristles are a spring instead: a tuft on a slide joint along
-  the brush, touching the canvas and palette under contact physics (nothing else collides). The arm
-  presses about PRESS_MM past the toolpath's surface, and "touching" is real contact. Like a hand, it
-  doesn't press exactly the same every time: within ±PRESS_FREEDOM of PRESS_MM, more likely near it,
-  drifting smoothly from the start of each stroke to its end (seeded, so a run can be repeated). The
-  bristles' limit (BEND_MM, then the ferrule) is never loosened. The spring is S times
-  stiffer than a real brush (K_REAL) and the friction S times lower (MU_REAL / S): the same bend and the
-  same drag as a real brush, with S times the push, large enough to sense. Force is reported divided
-  by S, as the real brush would feel it. Stroke error is then measured along the surface only.
+- The bristles are a spring: a tuft on a slide joint along the brush, touching the canvas and
+  palette under contact physics (nothing else collides), so "touching" is real contact. The arm
+  presses about PRESS_MM past the toolpath's surface; like a hand, not exactly the same every time:
+  within ±PRESS_FREEDOM of it, more likely near it, drifting smoothly from each stroke's start to its
+  end (seeded, so a run can be repeated). The bristles' limit (BEND_MM, then the ferrule) is never
+  loosened. The spring is SPRING times stiffer than a real brush (K_REAL) and the friction SPRING times
+  lower (MU_REAL): the same bend and drag as a real brush, with a push large enough to sense (a real
+  brush's is too small for the simulation to hold steady). Force is reported divided by SPRING, as the
+  real brush would feel it.
+- A stroke's error is measured along the surface; one over ERROR_LIMIT_MM is a tracking failure. A
+  target the solver misses by more than UNREACHABLE_MM while painting or dipping is unreachable.
 """
 
 import argparse
@@ -50,8 +49,9 @@ CONTROL_DT, PHYSICS_PER_CONTROL = 0.01, 5                       # s; MuJoCo's 2 
 IK_ITERS = 3
 ORIENTATION_COST = [0.3, 0.3, 0.0]                              # the brush's roll about its own axis is free
 SETTLE_MM, MAX_SETTLE = 2.0, 1.0
-TOUCH_MM, ERROR_LIMIT_MM, UNREACHABLE_MM = 1.0, 5.0, 10.0
+ERROR_LIMIT_MM, UNREACHABLE_MM = 5.0, 10.0
 K_REAL, MU_REAL = 100.0, 0.5            # N/m (about 0.5 N at 5 mm of bend) and bristle-on-canvas friction: estimates
+SPRING = 20                             # how much stiffer the simulated bristles are than real (and less slippery)
 PRESS_MM, BEND_MM, TUFT_KG = 2.0, 10.0, 0.02   # press past touch; the most the bristles bend (then the ferrule); tuft mass
 PRESS_FREEDOM = 0.1                             # a hand's variation in pressing, as a share of PRESS_MM
 LOG_EVERY = 10                                                  # control steps between logged robot poses (10 Hz)
@@ -81,27 +81,24 @@ def pointing_into(pose):
 
 # --- the scene ---------------------------------------------------------------------------------
 
-def add_board(world, pose, width, height, rgba, friction):
+def add_board(world, pose, width, height, rgba):
     """A thin board whose front face is a surface of the studio."""
     x, y, n = (np.array(pose[k], float) for k in ("x_axis", "y_axis", "normal"))
     quat = np.zeros(4)
     mujoco.mju_mat2Quat(quat, np.column_stack([x, y, np.cross(x, y)]).flatten())
     world.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=to_ws(pose, width / 2, height / 2, 0) - n * 0.01,
                    quat=quat, size=[width / 2000, height / 2000, 0.01], rgba=rgba,
-                   contype=0, conaffinity=1, friction=[friction, 0.005, 0.0001])
+                   contype=0, conaffinity=1, friction=[MU_REAL / SPRING, 0.005, 0.0001])
 
 
-def build_scene(toolpath, pal, spring=None):
+def build_scene(toolpath, pal):
     """The Panda with a brush on a pedestal, and the canvas, palette and wells where the studio puts them.
     Returns the compiled model and the scene's MJCF file (for Rerun)."""
     studio, canvas = toolpath["studio"], pal["canvas"]
     spec = mujoco.MjSpec.from_file(str(PANDA))
-    if spring:                                       # only the bristles and the boards collide
-        for g in spec.geoms:
-            g.contype = g.conaffinity = 0
-        spec.keys[0].qpos = [*spec.keys[0].qpos, 0.0]  # the bristles' slide joint, at rest
-    else:
-        spec.option.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONTACT
+    for g in spec.geoms:                             # only the bristles and the boards collide
+        g.contype = g.conaffinity = 0
+    spec.keys[0].qpos = [*spec.keys[0].qpos, 0.0]    # the bristles' slide joint, at rest
     for body in spec.bodies:                         # gravity compensation, as a real arm's controller has
         if body.name != "world":
             body.gravcomp = 1
@@ -112,24 +109,19 @@ def build_scene(toolpath, pal, spring=None):
                                          (mujoco.mjtGeom.mjGEOM_CYLINDER, 0.17, 0.185, 0.008, [.75, .76, .78, 1])):  # ferrule
         brush.add_geom(type=kind, fromto=[0, 0, z0, 0, 0, z1], size=[radius, 0, 0], rgba=colour)
     brush.add_site(name="brush_tip", pos=[0, 0, 0.2])   # where the bristle tip is at rest: the arm's target
-    tuft = brush.add_body(name="bristles", pos=[0, 0, 0.185]) if spring else brush
-    z0 = 0.0 if spring else 0.185
-    tuft.add_geom(name="tuft", type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=[0, 0, z0, 0, 0, z0 + 0.008], size=[0.007, 0, 0],
-                  rgba=[.85, .78, .66, 1], contype=1 if spring else 0, conaffinity=0,
-                  friction=[MU_REAL / (spring or 1), 0.005, 0.0001], **({"mass": TUFT_KG} if spring else {}))
-    if spring:
-        k = K_REAL * spring
-        tuft.add_joint(name="bend", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[0, 0, -1], range=[0, BEND_MM / 1000],
-                       limited=mujoco.mjtLimited.mjLIMITED_TRUE, stiffness=[k, 0, 0], damping=[2 * np.sqrt(k * TUFT_KG), 0, 0])
-        tuft.add_site(name="bristle_tip", pos=[0, 0, 0.015])
+    tuft, k = brush.add_body(name="bristles", pos=[0, 0, 0.185]), K_REAL * SPRING
+    tuft.add_geom(name="tuft", type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=[0, 0, 0, 0, 0, 0.008], size=[0.007, 0, 0],
+                  rgba=[.85, .78, .66, 1], contype=1, conaffinity=0, friction=[MU_REAL / SPRING, 0.005, 0.0001], mass=TUFT_KG)
+    tuft.add_joint(name="bend", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[0, 0, -1], range=[0, BEND_MM / 1000],
+                   limited=mujoco.mjtLimited.mjLIMITED_TRUE, stiffness=[k, 0, 0], damping=[2 * np.sqrt(k * TUFT_KG), 0, 0])
+    tuft.add_site(name="bristle_tip", pos=[0, 0, 0.015])
 
     world, (mx, my, mz) = spec.worldbody, MOUNT[0]
     world.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=[mx, my, mz / 2], size=[0.12, 0.12, mz / 2], rgba=[.3, .31, .34, 1])
     world.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=[0, -0.3, -0.005], size=[1.2, 1.2, 0.005], rgba=[.82, .8, .76, 1])
-    mu = MU_REAL / (spring or 1)
-    add_board(world, studio["canvas"], canvas["width"], canvas["height"], [*np.array(rgb(canvas["ground"])) / 255, 1], mu)
+    add_board(world, studio["canvas"], canvas["width"], canvas["height"], [*np.array(rgb(canvas["ground"])) / 255, 1])
     palette = studio["palette"]
-    add_board(world, palette, palette["width"], palette["height"], [.85, .76, .6, 1], mu)
+    add_board(world, palette, palette["width"], palette["height"], [.85, .76, .6, 1])
     for paint, (wx, wy) in toolpath["wells"].items():
         world.add_geom(type=mujoco.mjtGeom.mjGEOM_CYLINDER, pos=to_ws(palette, wx, wy, 1), size=[0.008, 0.001, 0],
                        rgba=[*np.array(rgb(pal["paints"][paint]["color"])) / 255, 1])
@@ -202,22 +194,20 @@ def close(cur, strokes, dips, failures):
         elif entry["error_mm"]["max"] > ERROR_LIMIT_MM:
             failures.append({"t": cur["t0"], "kind": "tracking", "stroke": seg["stroke"], "detail": f"max error {entry['error_mm']['max']} mm"})
     elif seg["kind"] == "dip":
-        reached = bool(cur["min_z"] <= TOUCH_MM)
+        reached = bool(cur["min_z"] <= 0)
         dips.append({"paint": seg["paint"], "t": cur["t0"], "reached": reached})
         if not reached:
             failures.append({"t": cur["t0"], "kind": "missed_dip", "detail": f"{seg['paint']}: {cur['min_z']:.1f} mm short"})
 
 
-def follow(toolpath, model, until, spring=None):
+def follow(toolpath, model, until):
     """Run the arm along the toolpath. Returns the execution result's parts and the logged joint motion."""
     data = mujoco.MjData(model)
     mujoco.mj_resetDataKeyframe(model, data, 0)
     control = Controller(model, data.qpos.copy())
     timeline = Timeline(toolpath)
-    tip_id = model.site("brush_tip").id
-    if spring:
-        bristle_id, tuft_id = model.site("bristle_tip").id, model.geom("tuft").id
-        bend_adr, force6 = model.jnt_qposadr[model.joint("bend").id], np.zeros(6)
+    tip_id, bristle_id, tuft_id = model.site("brush_tip").id, model.site("bristle_tip").id, model.geom("tuft").id
+    bend_adr, force6 = model.jnt_qposadr[model.joint("bend").id], np.zeros(6)
     pressing = []                                    # (bend mm, force N as a real brush feels it), while touching
     canvas, palette = toolpath["studio"]["canvas"], toolpath["studio"]["palette"]
 
@@ -243,7 +233,7 @@ def follow(toolpath, model, until, spring=None):
     end = min(timeline.end, until or timeline.end)
     while tt <= end:
         seg, idx, local, ws, rot = timeline.at(tt)
-        if spring and seg["kind"] != "travel":       # press past the surface the toolpath touches
+        if seg["kind"] != "travel":                  # press past the surface the toolpath touches
             ws = pressed(ws, seg, idx, tt)
         if cur is None or cur["idx"] != idx:
             if cur:
@@ -253,23 +243,17 @@ def follow(toolpath, model, until, spring=None):
             if seg["kind"] != "travel":              # hold at the start of a stroke or dip until the arm settles
                 tt, holding, held = seg["points"][0][0], True, 0.0
                 seg, idx, local, ws, rot = timeline.at(tt)
-                if spring:
-                    ws = pressed(ws, seg, idx, tt)
+                ws = pressed(ws, seg, idx, tt)
 
         data.ctrl[:7], residual = control.solve(ws, rot)
         for _ in range(PHYSICS_PER_CONTROL):
             mujoco.mj_step(model, data)
-        achieved = data.site_xpos[tip_id].copy()
-        contact = force = 0.0
-        if spring:
-            for c in range(data.ncon):
-                if tuft_id in (data.contact[c].geom1, data.contact[c].geom2):
-                    mujoco.mj_contactForce(model, data, c, force6)
-                    force += force6[0]
-            contact = force > 0
-            tip = data.site_xpos[bristle_id].copy()
-        else:
-            tip = achieved
+        achieved, tip, force = data.site_xpos[tip_id].copy(), data.site_xpos[bristle_id].copy(), 0.0
+        for c in range(data.ncon):                   # the push of the bristles on the canvas or palette
+            if tuft_id in (data.contact[c].geom1, data.contact[c].geom2):
+                mujoco.mj_contactForce(model, data, c, force6)
+                force += force6[0]
+        contact = force > 0
 
         if residual > UNREACHABLE_MM and seg["kind"] != "travel" and not cur["unreachable"]:   # in travel it only trails the swing
             cur["unreachable"] = True
@@ -279,10 +263,9 @@ def follow(toolpath, model, until, spring=None):
             here = from_ws(canvas, tip)
             if local[2] == 0:                        # the plan says the brush touches here
                 cur["planned"] += 1
-                cur["err"].append(float(np.linalg.norm((here - local)[:2] if spring else here - local)))
+                cur["err"].append(float(np.linalg.norm((here - local)[:2])))
             if contact:
-                pressing.append((data.qpos[bend_adr] * 1000, force / spring))
-            if (contact if spring else here[2] <= TOUCH_MM):
+                pressing.append((data.qpos[bend_adr] * 1000, force / SPRING))
                 cur["touching"] += 1
                 cur["touch"].append(t)
                 cur["path"].append([round(t, 3), *(round(float(v), 2) for v in here)])
@@ -300,7 +283,7 @@ def follow(toolpath, model, until, spring=None):
         close(cur, strokes, dips, failures)
     if pressing:
         bend, f = np.array(pressing).T
-        print(f"spring x{spring:g}, while touching: bend median {np.median(bend):.2f} mm (95% under {np.percentile(bend, 95):.2f}); "
+        print(f"While touching: bend median {np.median(bend):.2f} mm (95% under {np.percentile(bend, 95):.2f}); "
               f"force as a real brush feels it median {np.median(f):.3f} N (95% under {np.percentile(f, 95):.3f}, max {f.max():.2f})")
     return strokes, dips, failures, motion, {"arm_seconds": round(t, 2), "toolpath_seconds": round(min(tt, end), 2),
                                              "complete": end >= timeline.end}
@@ -342,10 +325,10 @@ def summarize(strokes, dips, failures, timing):
             "dips": len(dips), "dips_reached": sum(d["reached"] for d in dips), "failures": len(failures)}
 
 
-def run(toolpath, pal, until, out_rrd, source, spring=None):
+def run(toolpath, pal, until, out_rrd, source):
     """Follow the toolpath, record it for Rerun, and return the execution result."""
-    model, scene = build_scene(toolpath, pal, spring)
-    strokes, dips, failures, motion, timing = follow(toolpath, model, until, spring)
+    model, scene = build_scene(toolpath, pal)
+    strokes, dips, failures, motion, timing = follow(toolpath, model, until)
     record(out_rrd, scene, model, motion, strokes, toolpath, pal)
     return {"execution": "1.0", "source": {"toolpath": source, **toolpath["source"]},
             "robot": {"name": ROBOT, "simulated": True}, "strokes": strokes, "dips": dips,
@@ -358,10 +341,9 @@ if __name__ == "__main__":
     ap.add_argument("execution")
     ap.add_argument("rrd")
     ap.add_argument("--until", type=float, help="stop after this many seconds of the toolpath")
-    ap.add_argument("--spring", type=float, help="experiment: sprung bristles with contact, S times stiffer than real")
     a = ap.parse_args()
     tp = json.load(open(a.toolpath))
-    result = run(tp, json.load(open(tp["source"]["pal"])), a.until, a.rrd, a.toolpath, a.spring)
+    result = run(tp, json.load(open(tp["source"]["pal"])), a.until, a.rrd, a.toolpath)
     Path(a.execution).write_text(json.dumps(result, separators=(",", ":")))
     s = result["summary"]
     print(f"{s['arm_seconds']} s of arm time ({'complete' if s['complete'] else 'partial'}): "

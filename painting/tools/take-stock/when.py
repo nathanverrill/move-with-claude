@@ -3,13 +3,12 @@ that means something (the trunk and limbs, the foliage, the light), not every so
 
     docker compose run --rm preview python3 tools/take-stock/when.py <in.pal.json> <out.pauses.json> \\
         [--execution <run.execution.json>] [--render <dir>]
-    docker compose run --rm preview python3 tools/take-stock/when.py <in.pal.json> --at N [N ...] --render <dir>
 
 In PAL a pass is one intention, named for what it sets out to do, with an optional `check` (what
 completing it means, in words). This pauses at the end of every pass, so ten strokes that set the
 tree's silhouette get a look, and a thousand strokes of leaves get one. A pass the robot got wrong
 (with --execution) is a pause too. With --render, the painting at each pause is written as a PNG to
-take stock of; with --at, the painting after each of those numbers of strokes is.
+take stock of.
 """
 
 import argparse
@@ -19,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "preview"))
 from render import render  # noqa: E402
+
 
 def upto(doc, n):
     """The painting after its first n strokes."""
@@ -32,6 +32,7 @@ def upto(doc, n):
 
 
 def pauses(doc, execution=None):
+    """A pause at the end of every pass (intention), saying whether the robot got any of it wrong."""
     failed = set()
     if execution:
         failed = {s["stroke"] for s in execution["strokes"] if not s["touched"] or s["contact_fraction"] < 0.9}
@@ -48,19 +49,13 @@ def pauses(doc, execution=None):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("pal")
-    ap.add_argument("out", nargs="?")
+    ap.add_argument("out")
     ap.add_argument("--execution")
     ap.add_argument("--render", help="write the painting so far at each pause, as a PNG, to this folder")
-    ap.add_argument("--at", type=int, nargs="+", help="only render the painting after these numbers of strokes")
     a = ap.parse_args()
     doc = json.load(open(a.pal))
     if a.render:
         Path(a.render).mkdir(parents=True, exist_ok=True)
-    if a.at:
-        for n in a.at:
-            render(upto(doc, n), 1.0)[0].write_to_png(str(Path(a.render) / f"after-{n:05d}.png"))
-        print(f"rendered {len(a.at)} paintings so far in {a.render}")
-        sys.exit()
     found = pauses(doc, json.load(open(a.execution)) if a.execution else None)
     Path(a.out).write_text(json.dumps({"pal": a.pal, "pauses": found}, indent=1))
     for p in found:

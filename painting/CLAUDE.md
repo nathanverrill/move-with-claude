@@ -6,7 +6,7 @@ v2 is being rebuilt step by step. v1, the proof of concept, is at the tag `v1-po
 
 ## Rules for v2
 
-- **Contracts first.** Stages talk only through contract files with versioned JSON Schemas (`contracts/`). PAL describes the intended painting and stays free of robots, simulators, viewers and timing.
+- **Contracts first.** Stages talk only through contract files with JSON Schemas (`contracts/`). PAL describes the intended painting and stays free of robots, simulators, viewers and timing.
 - **Open source first.** Use the established tool for each stage (Rerun, MuJoCo, MuJoCo Menagerie, mink, `check-jsonschema`, ...) and write only the glue. Pin versions.
 - **A stage is a small command-line tool** reading and writing contract files. Containerize where useful; add no service that is not needed.
 - **The baseline must keep working.** `baseline/squirrel/` is the regression case: show each step working on it before the next step, and say what the step proves.
