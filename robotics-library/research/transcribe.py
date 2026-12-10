@@ -1,7 +1,6 @@
 """For a video with no captions: download its audio and transcribe it with Whisper, in its own language.
 Writes out/transcripts/<CODE>.<lang>.txt; translate it into out/transcripts/<CODE>.txt before use.
-From robotics-library/ (once: python3 -m venv out/venv &&
-  out/venv/bin/pip install yt-dlp==2026.12.06 faster-whisper==1.2.1 av==15.1.0; av 19 breaks faster-whisper 1.2.1):
+From robotics-library/ (once: python3.14 -m venv out/venv && out/venv/bin/pip install -r research/requirements.txt):
   out/venv/bin/python research/transcribe.py <CODE> [--lang zh] [--model medium]
 """
 import argparse

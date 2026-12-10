@@ -1,0 +1,5 @@
+# Python 3.14. Rule: newest stable release at least 7 days old; exceptions say why.
+youtube-transcript-api==1.2.6
+yt-dlp==2026.12.6  # newest: it has to keep up with YouTube
+faster-whisper==1.2.1
+av==18.1.1  # av 19 breaks faster-whisper 1.2.1

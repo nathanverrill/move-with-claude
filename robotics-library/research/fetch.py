@@ -1,7 +1,7 @@
 """Fetch transcripts of research/videos.tsv into out/transcripts/ (not kept in git: copyright).
 English captions if there are any; otherwise YouTube's own English translation of whatever captions exist;
 otherwise the original captions, marked untranslated, to be translated before use. From robotics-library/:
-  python3 -m venv out/venv && out/venv/bin/pip install -q youtube-transcript-api==1.2.2
+  python3.14 -m venv out/venv && out/venv/bin/pip install -q -r research/requirements.txt
   out/venv/bin/python research/fetch.py
 """
 import csv
