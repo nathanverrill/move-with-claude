@@ -38,3 +38,10 @@ UT-WXX	models	Wang Xingxing (王兴兴), Unitree	cIaYqs1xNzk	宇樹科技創辦�
 UT-GALA	sim	Unitree (AI Talk)	y5XN3pZB0BQ	宇树机器人登上春晚幕后揭秘：数月训练、强化学习 (behind Unitree's Spring Festival Gala show: months of training, RL)
 MF-RL1	sim	MorvanZhou (莫烦Python)	sN3PN7LKPJs	#1 机械手臂从零开始 搭建结构 (robot arm from scratch: structure)
 MF-RL4	sim	MorvanZhou (莫烦Python)	n2v_yLShjE4	#4 机械手臂从零开始 加入强化学习算法 (robot arm from scratch: adding RL)
+ZH-SONIC	humanoid-balance	Agent 创世纪 (commentary)	b_2VpxCqsMw	NVIDIA SONIC发布：用1亿帧数据重塑人形机器人 (NVIDIA SONIC: whole-body control from 100 million frames)
+ZH-CURR	humanoid-balance	机器之心 (Synced)	5r54n61Uhl4	2.1 万小时人类数据训练，人形机器人开始学会“边走边干活” (Curr-0: 21,000 hours of human data, working while walking)
+JA-KAJITA	humanoid-balance	Shuji Kajita (梶田秀司), AIST	78LDlIqonDU	梶田秀司 / このロボットがすごい2015 (HRP-2 and Team AIST-NEDO at the DARPA Robotics Challenge)
+JA-HONDA	humanoid-balance	Honda R&D	F85MXbnNY2o	The Development of Honda Humanoid Robot
+KO-PARK	humanoid-balance	Jaeheung Park (박재흥), Seoul National University	6l3WGEo_BTE	2025 휴머노이드 로봇의 보행 (humanoid walking, 2025)
+IT-TEDX	humanoid-balance	Daniele Pucci, IIT	Dj0TuMMW9Fo	Locomozione: dagli umani ai robot umanoidi (TEDx)
+IT-INTV	humanoid-balance	Daniele Pucci, IIT / Generative Bionics (interview)	AFn4Gc0ZSN8	L'italiano che sta costruendo un esercito di robot
