@@ -18,6 +18,7 @@ Use existing open-source tools and libraries whenever possible: this is not an e
 ## Shared across the project
 
 - **Every part stands alone.** A part never imports, mounts, builds on or reads files from another part, and never shares an image with one: any part may be deleted without breaking the rest. To reuse something, copy it into the part. Each part pins its own versions in its own image and upgrades them on its own. If copying ever becomes expensive, a versioned, published dependency that each part pins for itself keeps them independent; a path into another part never does.
+- **Pins.** Pin exact versions. Take the newest stable release that has been out at least 7 days: the wait gives a broken or compromised release time to be caught. For Python itself, take the newest minor version every package in the part supports, usually the latest but one. Put any exception beside its pin with the reason, such as a newer release that breaks another package, or a tool that must keep up with an outside service. Bring a part's pins up to date whenever you work on it, and test it before you commit.
 - **Ports:**
   - environment: 8772 (MuJoCo Studio);
   - painting: 9090 and 9876 (Rerun's viewer and its data).

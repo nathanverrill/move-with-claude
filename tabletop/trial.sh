@@ -10,7 +10,7 @@ task=$1 seed=$2 out=out/runs/$3
 mkdir -p "$out/bodies"
 A='.venv/bin/python arm.py'
 $A reset "$task" --seed "$seed" > "$out/start.json"
-objective=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['objective'])" "$task")
+objective=$(.venv/bin/python -c "import json,sys; print(json.load(open(sys.argv[1]))['objective'])" "$task")
 start=$(date +%s)
 CLAUDE_CODE_ENABLE_TELEMETRY=1 OTEL_LOGS_EXPORTER=none OTEL_METRICS_EXPORTER=none \
 OTEL_LOG_RAW_API_BODIES="file:$PWD/$out/bodies" \
