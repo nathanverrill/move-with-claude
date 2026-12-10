@@ -13,7 +13,7 @@ services:
     working_dir: /work
 
   planner:        # PAL + studio -> toolpath: python tools/planner/plan.py <in.pal.json> <studio.json> <out.toolpath.json>
-    image: python:3.13-slim
+    image: python:3.14-slim
     volumes: [".:/work"]
     working_dir: /work
 

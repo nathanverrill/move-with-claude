@@ -1,6 +1,6 @@
 # Robot adapter: the Franka Panda from MuJoCo Menagerie, driven by mink (inverse kinematics) under
 # MuJoCo physics, logged to Rerun. Everything pinned; to upgrade, change a version or the commit.
-FROM python:3.13-slim
+FROM python:3.14-slim
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir mujoco==4.1.0 mink==1.4.0 rerun-sdk==0.45.0
 RUN rerun analytics disable   # no usage data sent to Rerun

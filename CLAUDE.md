@@ -18,6 +18,7 @@ Use existing open-source tools and libraries whenever possible: this is not an e
 ## Shared across the project
 
 - **One robot and one set of tools, pinned the same everywhere:** MuJoCo 4.1.0, mink 1.4.0, the Franka Panda from MuJoCo Menagerie at commit `526cc49`. Upgrade them together, in every part.
+- **Pins.** Pin exact versions. Take the newest stable release that has been out at least 7 days: the wait gives a broken or compromised release time to be caught. For Python itself, take the newest minor version every package in the part supports, usually the latest but one. Put any exception beside its pin with the reason, such as a newer release that breaks another package, or a tool that must keep up with an outside service. Bring a part's pins up to date whenever you work on it, and test it before you commit.
 - **Ports:**
   - environment: 8772 (MuJoCo Studio);
   - painting: 9090 and 9876 (Rerun's viewer and its data).
